@@ -37,6 +37,32 @@ enum BenchmarkFixtures {
         }
     }
 
+    /// Acoustic-piano-like mid register: weak fundamental, strong 2nd harmonic.
+    static func weakFundamentalTone(
+        frequency: Double,
+        sampleCount: Int = 4096,
+        amplitude: Float = 0.55,
+        fundamentalWeight: Double = 0.25,
+        secondHarmonicWeight: Double = 1.0,
+        thirdHarmonicWeight: Double = 0.65,
+        fourthHarmonicWeight: Double = 0.4
+    ) -> [Float] {
+        (0..<sampleCount).map { i in
+            let t = Double(i) / sampleRate
+            let h1 = fundamentalWeight * sin(2 * .pi * frequency * t)
+            let h2 = secondHarmonicWeight * sin(2 * .pi * frequency * 2 * t)
+            let h3 = thirdHarmonicWeight * sin(2 * .pi * frequency * 3 * t)
+            let h4 = fourthHarmonicWeight * sin(2 * .pi * frequency * 4 * t)
+            return Float(h1 + h2 + h3 + h4) * amplitude
+        }
+    }
+
+    static func addWhiteNoise(to samples: [Float], amplitude: Float) -> [Float] {
+        samples.map { sample in
+            sample + Float.random(in: -amplitude...amplitude)
+        }
+    }
+
     static func sineTone(frequency: Double, duration: Double, amplitude: Float = 0.7) -> [Float] {
         let count = Int(sampleRate * duration)
         return (0..<count).map { i in

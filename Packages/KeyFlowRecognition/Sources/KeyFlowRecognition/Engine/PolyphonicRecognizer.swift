@@ -17,6 +17,8 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
     private let onsetRefractory: TimeInterval = 0.06
     private var stabilizerWindowOpenUntil: TimeInterval = -1
     private let stabilizerWindowDuration: TimeInterval = 0.08
+    /// Minimum SNR (rms / gate threshold) before trusting pitch detections.
+    private let minimumSNR: Float = 1.35
 
     private var sampleTime: TimeInterval = 0
     private let lock = NSLock()
@@ -26,29 +28,52 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
     public init(
         sampleRate: Double = 44100,
         bufferSize: Int = 512,
-        analysisWindowSize: Int = 2048
+        analysisWindowSize: Int = 4096
     ) {
         self.sampleRate = sampleRate
         self.bufferSize = bufferSize
         self.analysisWindowSize = analysisWindowSize
         self.yinDetector = YINPitchDetector(sampleRate: sampleRate)
-        self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
+        self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.5)
         self.noteTracker = NoteTracker(sampleRate: sampleRate)
         self.harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
         self.noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
         self.ringBuffer = AnalysisRingBuffer(windowSize: analysisWindowSize, hopSize: bufferSize)
-        self.pitchStabilizer = PitchStabilizer(requiredFrames: 2, minConfidence: 0.4)
+        self.pitchStabilizer = PitchStabilizer(requiredFrames: 2, minConfidence: 0.45)
+    }
+
+    public var currentNoiseFloor: Float {
+        lock.lock()
+        defer { lock.unlock() }
+        return noiseGate.noiseFloor
+    }
+
+    /// Apply a quiet-room noise measurement so the gate survives resets.
+    public func seedNoiseFloor(_ floor: Float) {
+        lock.lock()
+        defer { lock.unlock() }
+        noiseGate.seed(noiseFloor: floor)
+    }
+
+    public func clearSeededNoiseFloor() {
+        lock.lock()
+        defer { lock.unlock() }
+        noiseGate.clearSeed()
     }
 
     public func reconfigure(sampleRate: Double) {
         lock.lock()
         defer { lock.unlock() }
         guard abs(self.sampleRate - sampleRate) > 1 else { return }
+        let seeded = noiseGate.seededFloor
         self.sampleRate = sampleRate
         yinDetector = YINPitchDetector(sampleRate: sampleRate)
-        onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
+        onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.5)
         harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
         noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
+        if let seeded {
+            noiseGate.seed(noiseFloor: seeded)
+        }
         ringBuffer.reset(prefill: true)
         noteTracker.reset()
         pitchStabilizer.reset()
@@ -82,8 +107,9 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         let windowRMS = NoiseGate.rms(of: window)
         let hopGate = noiseGate.process(samples: samples)
         let gateOpen = hopGate.isOpen && windowRMS > hopGate.threshold
+        let snr = hopGate.threshold > 1e-8 ? windowRMS / hopGate.threshold : 0
 
-        if !gateOpen {
+        if !gateOpen || snr < minimumSNR {
             pitchStabilizer.clearConfirmed()
             stabilizerWindowOpenUntil = -1
             let releases = noteTracker.processSilence(timestamp: timestamp)
@@ -105,15 +131,28 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         var detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)] = []
         let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 6)
         for peak in peaks {
-            detectedPitches.append((peak.pitch, peak.confidence, peak.velocity))
+            // In noisier conditions, demand higher peak confidence.
+            let noiseScale = min(1.2, max(0.7, snr / 3))
+            let adjustedConfidence = peak.confidence * Float(noiseScale)
+            detectedPitches.append((peak.pitch, min(1, adjustedConfidence), peak.velocity))
         }
 
-        // YIN only as monophonic fallback when no harmonic peaks found.
-        if detectedPitches.isEmpty, isOnset {
-            if let yin = yinDetector.detect(in: window), yin.confidence >= 0.5 {
+        // YIN always runs for monophonic octave arbitration (and as empty-peak fallback).
+        let yinResult: YINResult? = {
+            guard let yin = yinDetector.detect(in: window), yin.confidence >= 0.45 else { return nil }
+            return yin
+        }()
+
+        if detectedPitches.isEmpty {
+            if stabilizerOnset, let yin = yinResult {
                 let pitch = NoteEvent.pitch(from: yin.frequency)
                 detectedPitches.append((pitch, yin.confidence, min(1, windowRMS * 10)))
             }
+        } else {
+            detectedPitches = Self.applyYINOctaveReferee(
+                detections: detectedPitches,
+                yin: yinResult
+            )
         }
 
         // Polyphonic chords bypass single-note stabilizer; monophonic uses confirmation frames.
@@ -122,7 +161,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             let peakConfidence = ranked[0].1
             detectedPitches = ranked
                 .prefix(3)
-                .filter { $0.1 >= max(peakConfidence * 0.6, 0.4) }
+                .filter { $0.1 >= max(peakConfidence * 0.65, 0.45) }
             if stabilizerOnset { isOnset = true }
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
@@ -134,7 +173,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         } else if !stabilizerOnset {
             // During sustain: only update existing active notes, don't create new ones.
             detectedPitches = detectedPitches.filter { p in
-                noteTracker.isTracking(pitch: p.pitch) && p.confidence >= 0.35
+                noteTracker.isTracking(pitch: p.pitch) && p.confidence >= 0.4
             }
         } else {
             // Onset but not yet confirmed — don't emit yet.
@@ -148,9 +187,66 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             overallEnergy: windowRMS
         )
 
-        for event in events where event.confidence >= 0.3 {
+        for event in events where event.confidence >= 0.35 {
             onNoteEvent?(event)
         }
+    }
+
+    /// Align harmonic peaks to YIN F0 when they share a pitch class but disagree on octave.
+    static func applyYINOctaveReferee(
+        detections: [(pitch: Int, confidence: Float, velocity: Float)],
+        yin: YINResult?
+    ) -> [(pitch: Int, confidence: Float, velocity: Float)] {
+        guard let yin else { return detections }
+        let yinPitch = NoteEvent.pitch(from: yin.frequency)
+        guard yin.confidence >= 0.45 else { return detections }
+
+        // Dominant / monophonic path: snap octave of best peak toward YIN.
+        if detections.count == 1 {
+            let peak = detections[0]
+            if abs(peak.pitch - yinPitch) <= 1 {
+                return [(yinPitch, max(peak.confidence, yin.confidence), peak.velocity)]
+            }
+            if Self.samePitchClass(peak.pitch, yinPitch) {
+                let aligned = Self.nearestOctave(of: peak.pitch, to: yinPitch)
+                let boosted = max(peak.confidence, yin.confidence * 0.95)
+                return [(aligned, boosted, peak.velocity)]
+            }
+            // Strong YIN disagreement on pitch class — prefer YIN when much clearer.
+            if yin.confidence > peak.confidence + 0.15 {
+                return [(yinPitch, yin.confidence, peak.velocity)]
+            }
+            return detections
+        }
+
+        // Polyphonic: only correct peaks that are exact octave collisions with YIN's pitch class.
+        return detections.map { peak in
+            guard Self.samePitchClass(peak.pitch, yinPitch) else { return peak }
+            let aligned = Self.nearestOctave(of: peak.pitch, to: yinPitch)
+            if aligned != peak.pitch {
+                return (aligned, max(peak.confidence, yin.confidence * 0.9), peak.velocity)
+            }
+            return peak
+        }
+    }
+
+    static func samePitchClass(_ a: Int, _ b: Int) -> Bool {
+        ((a % 12) + 12) % 12 == ((b % 12) + 12) % 12
+    }
+
+    static func nearestOctave(of pitch: Int, to reference: Int) -> Int {
+        var best = pitch
+        var bestDist = abs(pitch - reference)
+        for shift in -3...3 {
+            let candidate = pitch + shift * 12
+            guard candidate >= 21 && candidate <= 108 else { continue }
+            let dist = abs(candidate - reference)
+            if dist < bestDist {
+                best = candidate
+                bestDist = dist
+            }
+        }
+        return best
     }
 
     public func analyzeRecording(samples: [Float]) -> [NoteEvent] {

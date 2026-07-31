@@ -100,6 +100,9 @@ public struct ListeningStatusCard: View {
     }
 
     private var statusSubtitle: String {
+        if recognition.isCalibratingNoise {
+            return "Stay quiet — measuring room noise"
+        }
         if let error = recognition.lastError {
             return error.localizedDescription
         }
@@ -108,6 +111,11 @@ public struct ListeningStatusCard: View {
         }
         if let pitch = recognition.lastDetectedPitch, recognition.isListening {
             return "Heard: \(NoteEvent.noteName(for: pitch))"
+        }
+        if recognition.inputMode == .microphone, recognition.isListening {
+            return recognition.hasNoiseCalibration
+                ? "Microphone ready"
+                : "Tip: Profile → Measure room noise if notes feel wrong"
         }
         return recognition.inputMode.displayName
     }

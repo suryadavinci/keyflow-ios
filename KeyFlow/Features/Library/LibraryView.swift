@@ -227,6 +227,35 @@ struct ProfileView: View {
                         }
                     ))
 
+                    if appState.recognition.inputMode == .microphone {
+                        Button {
+                            Task {
+                                _ = await appState.recognition.calibrateNoiseFloor()
+                            }
+                        } label: {
+                            HStack {
+                                Text(appState.recognition.isCalibratingNoise ? "Stay quiet…" : "Measure room noise")
+                                Spacer()
+                                if appState.recognition.isCalibratingNoise {
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(appState.recognition.isCalibratingNoise)
+
+                        if let message = appState.recognition.noiseCalibrationMessage {
+                            Text(message)
+                                .font(KeyFlowTypography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        if appState.recognition.hasNoiseCalibration {
+                            Button("Reset noise measurement", role: .destructive) {
+                                appState.recognition.clearNoiseCalibration()
+                            }
+                        }
+                    }
+
                     Button("Reset onboarding") {
                         appState.hasCompletedOnboarding = false
                         UserDefaults.standard.set(false, forKey: "hasCompletedOnboarding")

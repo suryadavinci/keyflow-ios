@@ -16,6 +16,8 @@ public final class AudioRecognitionEngine: ObservableObject {
     @Published public private(set) var state: State = .idle
     @Published public private(set) var lastLatencyMs: Double = 0
     @Published public private(set) var inputLevel: Float = 0
+    @Published public private(set) var isCalibrating = false
+    @Published public private(set) var lastCalibratedNoiseFloor: Float?
 
     public var onNoteEvent: ((NoteEvent) -> Void)?
 
@@ -27,14 +29,29 @@ public final class AudioRecognitionEngine: ObservableObject {
     private let bufferSize: Int = 512
     private let processingQueue = DispatchQueue(label: "com.keyflow.audio.recognition", qos: .userInteractive)
     private var pendingWork = false
+    private var calibrationSamples: [Float] = []
+    private var calibrationContinuation: CheckedContinuation<Float, Never>?
+    private var calibrationDeadline: Date?
+    private static let noiseFloorKey = "keyflow.noiseFloor"
 
     public init() {
         recognizer = PolyphonicRecognizer(sampleRate: sampleRate, bufferSize: bufferSize)
+        if UserDefaults.standard.object(forKey: Self.noiseFloorKey) != nil {
+            let stored = UserDefaults.standard.float(forKey: Self.noiseFloorKey)
+            if stored > 0 {
+                recognizer.seedNoiseFloor(stored)
+                lastCalibratedNoiseFloor = stored
+            }
+        }
         recognizer.onNoteEvent = { [weak self] event in
             Task { @MainActor in
                 self?.onNoteEvent?(event)
             }
         }
+    }
+
+    public var currentNoiseFloor: Float {
+        recognizer.currentNoiseFloor
     }
 
     public func start() async throws {
@@ -82,6 +99,7 @@ public final class AudioRecognitionEngine: ObservableObject {
 
             Task { @MainActor in
                 self.inputLevel = min(1, rms * 12)
+                self.collectCalibrationSample(rms)
             }
 
             // Drop frame if previous work still running — always process freshest audio.
@@ -116,10 +134,68 @@ public final class AudioRecognitionEngine: ObservableObject {
         audioEngine?.stop()
         audioEngine = nil
         #endif
+        finishCalibrationIfNeeded(with: recognizer.currentNoiseFloor)
         recognizer.reset()
         state = .idle
         inputLevel = 0
         pendingWork = false
+    }
+
+    /// Sample ambient RMS for a few quiet seconds and seed the noise gate.
+    @discardableResult
+    public func calibrateNoiseFloor(duration: TimeInterval = 2.0) async -> Float {
+        guard state == .running else {
+            return recognizer.currentNoiseFloor
+        }
+        guard !isCalibrating else {
+            return lastCalibratedNoiseFloor ?? recognizer.currentNoiseFloor
+        }
+
+        isCalibrating = true
+        calibrationSamples = []
+        calibrationDeadline = Date().addingTimeInterval(duration)
+
+        let measured = await withCheckedContinuation { (continuation: CheckedContinuation<Float, Never>) in
+            calibrationContinuation = continuation
+        }
+
+        let seeded = max(measured * 1.15, 0.00015)
+        recognizer.seedNoiseFloor(seeded)
+        lastCalibratedNoiseFloor = seeded
+        UserDefaults.standard.set(seeded, forKey: Self.noiseFloorKey)
+        isCalibrating = false
+        calibrationDeadline = nil
+        calibrationSamples = []
+        return seeded
+    }
+
+    public func clearNoiseCalibration() {
+        UserDefaults.standard.removeObject(forKey: Self.noiseFloorKey)
+        lastCalibratedNoiseFloor = nil
+        recognizer.clearSeededNoiseFloor()
+    }
+
+    private func collectCalibrationSample(_ rms: Float) {
+        guard isCalibrating, let deadline = calibrationDeadline else { return }
+        calibrationSamples.append(rms)
+        guard Date() >= deadline else { return }
+
+        let floor: Float
+        if calibrationSamples.isEmpty {
+            floor = recognizer.currentNoiseFloor
+        } else {
+            let sorted = calibrationSamples.sorted()
+            // Use a high percentile so brief bumps don't under-estimate the room.
+            let index = min(sorted.count - 1, Int(Double(sorted.count) * 0.8))
+            floor = sorted[index]
+        }
+        finishCalibrationIfNeeded(with: floor)
+    }
+
+    private func finishCalibrationIfNeeded(with floor: Float) {
+        guard let continuation = calibrationContinuation else { return }
+        calibrationContinuation = nil
+        continuation.resume(returning: floor)
     }
 }
 
