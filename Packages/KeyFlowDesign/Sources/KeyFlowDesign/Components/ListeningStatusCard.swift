@@ -2,37 +2,7 @@ import SwiftUI
 import KeyFlowRecognition
 import KeyFlowDesign
 
-/// Persistent input source picker — microphone (default) or MIDI keyboard.
-public struct InputModeBar: View {
-    @ObservedObject public var recognition: RecognitionCoordinator
-    public var compact: Bool
-
-    public init(recognition: RecognitionCoordinator, compact: Bool = false) {
-        self.recognition = recognition
-        self.compact = compact
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 8 : 12) {
-            if !compact {
-                Text("Input Source")
-                    .font(KeyFlowTypography.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Picker("Input Source", selection: $recognition.inputMode) {
-                ForEach(RecognitionCoordinator.InputMode.allCases) { mode in
-                    Label(mode.displayName, systemImage: mode.iconName)
-                        .tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            ListeningStatusCard(recognition: recognition, allowToggle: false)
-        }
-    }
-}
-
+/// Microphone listening status card shown across Learn, Practice, and Profile.
 public struct ListeningStatusCard: View {
     @ObservedObject public var recognition: RecognitionCoordinator
     public var allowToggle: Bool
@@ -81,20 +51,14 @@ public struct ListeningStatusCard: View {
                     .font(.title2)
                     .foregroundStyle(KeyFlowColors.primary)
             }
-            .padding(compactPadding)
+            .padding(14)
             .background(KeyFlowColors.surface)
             .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 
-    private var compactPadding: CGFloat { 14 }
-
     private var statusTitle: String {
         if recognition.isListening {
-            switch recognition.activeSource {
-            case .microphone: return "Listening to your piano"
-            case .midi: return "MIDI keyboard connected"
-            case .none: return "Listening"
-            }
+            return "Listening to your piano"
         }
         return "Microphone paused — enable in Profile"
     }
@@ -103,12 +67,9 @@ public struct ListeningStatusCard: View {
         if let error = recognition.lastError {
             return error.localizedDescription
         }
-        if recognition.inputMode == .midi && !recognition.hasMIDIDevice {
-            return "No MIDI keyboard found — switch to microphone mode"
-        }
         if let pitch = recognition.lastDetectedPitch, recognition.isListening {
             return "Heard: \(NoteEvent.noteName(for: pitch))"
         }
-        return recognition.inputMode.displayName
+        return "Piano (Microphone)"
     }
 }

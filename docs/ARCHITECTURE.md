@@ -4,8 +4,8 @@ KeyFlow is a native iOS piano learning app designed to exceed Simply Piano on re
 
 ## Design Principles
 
-1. **Recognition-first** — Microphone and MIDI paths share a unified note event model.
-2. **Low latency** — Target <25ms end-to-end feedback on MIDI; <40ms on microphone.
+1. **Recognition-first** — Microphone audio produces a unified note event model.
+2. **Low latency** — Target <40ms end-to-end feedback on microphone recognition.
 3. **Modular packages** — Testable Swift packages with clear boundaries.
 4. **Offline-capable** — Lessons, songs, and progress work without network.
 5. **Measurable quality** — Every subsystem has benchmark fixtures and critic review loops.
@@ -14,7 +14,7 @@ KeyFlow is a native iOS piano learning app designed to exceed Simply Piano on re
 
 ```
 KeyFlow (iOS App)
-├── KeyFlowRecognition   Audio + MIDI → NoteEvent stream
+├── KeyFlowRecognition   Microphone audio → NoteEvent stream
 ├── KeyFlowLessons       Lesson engine, scoring, adaptive practice
 ├── KeyFlowMusic         Sheet music model, scrolling renderer, MusicXML
 ├── KeyFlowStorage       SwiftData persistence, family profiles
@@ -30,15 +30,6 @@ AVAudioEngine tap (44.1kHz, 512-frame buffer)
   → Polyphonic pitch (YIN per band + harmonic peak clustering)
   → Note tracker (attack/sustain/release state machine)
   → NoteEvent stream (pitch, velocity, timestamp, confidence)
-```
-
-## Recognition Pipeline (MIDI)
-
-```
-Core MIDI callback
-  → USB/BLE device routing
-  → Note on/off with velocity + sustain pedal (CC64)
-  → Same NoteEvent model (confidence = 1.0)
 ```
 
 ## Lesson Engine
@@ -57,7 +48,6 @@ Live NoteEvents → Alignment engine (onset + pitch matching)
 | Subsystem | Benchmark | Metric |
 |-----------|-----------|--------|
 | Mic recognition | Simply Piano + fixture recordings | Note F1, onset ms error |
-| MIDI | Ground truth MIDI files | 100% accuracy |
 | Latency | Tap-to-visual feedback | ms p50/p95 |
 | Sheet music scroll | Simply Piano | Smoothness, readability |
 | Lesson UX | Simply Piano blind A/B | Task completion time |
@@ -65,7 +55,7 @@ Live NoteEvents → Alignment engine (onset + pitch matching)
 ## Milestones
 
 - **M0** Scaffolding, CI, progress page
-- **M1** Recognition core + MIDI + tests
+- **M1** Recognition core + tests
 - **M2** Lesson engine + scrolling sheet music
 - **M3** Practice modes + onboarding
 - **M4** Song library + persistence + family profiles

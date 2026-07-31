@@ -66,7 +66,7 @@ Cursor agent hooks in `.cursor/hooks/` run `xcodegen` + `xcodebuild` after edits
 
 ### Services
 
-No external services to start. Optional for manual E2E: microphone or USB/BLE MIDI keyboard on a physical device or Simulator.
+No external services to start. Optional for manual E2E: microphone on a physical device or Simulator.
 
 ### Key paths
 

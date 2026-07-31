@@ -17,7 +17,7 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                InputModeBar(recognition: appState.recognition, compact: true)
+                ListeningStatusCard(recognition: appState.recognition)
                     .padding()
                 categoryPicker
                 difficultyFilter
@@ -144,7 +144,7 @@ struct PracticeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
-                InputModeBar(recognition: appState.recognition, compact: true)
+                ListeningStatusCard(recognition: appState.recognition)
                     .padding(.horizontal)
 
                 PianoKeyboardView(
@@ -156,7 +156,7 @@ struct PracticeView: View {
                             velocity: isDown ? 0.85 : 0,
                             timestamp: CFAbsoluteTimeGetCurrent(),
                             phase: isDown ? .attack : .release,
-                            source: .midi,
+                            source: .onscreen,
                             confidence: 1.0
                         )
                         appState.handleScreenPianoNote(event)
@@ -186,8 +186,8 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Input") {
-                    InputModeBar(recognition: appState.recognition, compact: true)
+                Section("Microphone") {
+                    ListeningStatusCard(recognition: appState.recognition)
                 }
 
                 Section("Family Profiles") {

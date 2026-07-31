@@ -1,33 +1,11 @@
 import Foundation
 
-/// Unified input coordinator — microphone or MIDI, single event stream.
+/// Microphone recognition coordinator — single NoteEvent stream from audio input.
 @MainActor
 public final class RecognitionCoordinator: ObservableObject {
-    public enum InputMode: String, CaseIterable, Sendable, Identifiable {
-        case microphone
-        case midi
-
-        public var id: String { rawValue }
-
-        public var displayName: String {
-            switch self {
-            case .microphone: return "Piano (Microphone)"
-            case .midi: return "MIDI Keyboard"
-            }
-        }
-
-        public var iconName: String {
-            switch self {
-            case .microphone: return "mic.fill"
-            case .midi: return "cable.connector"
-            }
-        }
-    }
-
     public enum ListeningError: Error, LocalizedError {
         case microphonePermissionDenied
         case microphoneUnavailable
-        case midiUnavailable
 
         public var errorDescription: String? {
             switch self {
@@ -35,22 +13,10 @@ public final class RecognitionCoordinator: ObservableObject {
                 return "Microphone access is required to hear your piano. Enable it in Settings."
             case .microphoneUnavailable:
                 return "Microphone is unavailable on this device."
-            case .midiUnavailable:
-                return "No MIDI keyboard detected. Connect a USB keyboard or switch to microphone mode."
             }
         }
     }
 
-    @Published public var inputMode: InputMode {
-        didSet {
-            UserDefaults.standard.set(inputMode.rawValue, forKey: Self.inputModeKey)
-            if oldValue != inputMode {
-                Task { await restartListening() }
-            }
-        }
-    }
-
-    @Published public private(set) var activeSource: InputSource?
     @Published public private(set) var isListening = false
     @Published public private(set) var lastError: ListeningError?
     @Published public private(set) var lastDetectedPitch: Int?
@@ -58,80 +24,48 @@ public final class RecognitionCoordinator: ObservableObject {
     public var onNoteEvent: ((NoteEvent) -> Void)?
 
     private let audioEngine = AudioRecognitionEngine()
-    private let midiManager = MIDIInputManager()
     private static let inputModeKey = "keyflow.inputMode"
 
     public init() {
-        if let raw = UserDefaults.standard.string(forKey: Self.inputModeKey),
-           let mode = InputMode(rawValue: raw) {
-            inputMode = mode
-        } else {
-            inputMode = .microphone
-        }
+        // Clear any legacy MIDI input-mode preference from earlier app versions.
+        UserDefaults.standard.removeObject(forKey: Self.inputModeKey)
 
         audioEngine.onNoteEvent = { [weak self] event in
-            self?.dispatch(event)
-        }
-        midiManager.onNoteEvent = { [weak self] event in
             self?.dispatch(event)
         }
     }
 
     public var audioEngineRef: AudioRecognitionEngine { audioEngine }
-    public var midiManagerRef: MIDIInputManager { midiManager }
 
-    public var hasMIDIDevice: Bool {
-        midiManager.hasConnectedSource
-    }
-
-    /// Start listening using the selected input mode. Safe to call repeatedly.
+    /// Start listening via the microphone. Safe to call repeatedly.
     @discardableResult
     public func startListening() async -> Bool {
         lastError = nil
-        stopEngines()
+        audioEngine.stop()
 
-        switch inputMode {
-        case .microphone:
-            do {
-                try await audioEngine.start()
-                guard audioEngine.state == .running else {
-                    if audioEngine.state == .permissionDenied {
-                        lastError = .microphonePermissionDenied
-                    } else {
-                        lastError = .microphoneUnavailable
-                    }
-                    isListening = false
-                    activeSource = nil
-                    return false
+        do {
+            try await audioEngine.start()
+            guard audioEngine.state == .running else {
+                if audioEngine.state == .permissionDenied {
+                    lastError = .microphonePermissionDenied
+                } else {
+                    lastError = .microphoneUnavailable
                 }
-                activeSource = .microphone
-                isListening = true
-                return true
-            } catch {
-                lastError = .microphoneUnavailable
                 isListening = false
-                activeSource = nil
                 return false
             }
-
-        case .midi:
-            midiManager.start()
-            guard midiManager.state == .connected else {
-                lastError = .midiUnavailable
-                isListening = false
-                activeSource = nil
-                return false
-            }
-            activeSource = .midi
             isListening = true
             return true
+        } catch {
+            lastError = .microphoneUnavailable
+            isListening = false
+            return false
         }
     }
 
     public func stopListening() {
-        stopEngines()
+        audioEngine.stop()
         isListening = false
-        activeSource = nil
     }
 
     public func restartListening() async {
@@ -146,25 +80,11 @@ public final class RecognitionCoordinator: ObservableObject {
         }
     }
 
-    private func stopEngines() {
-        audioEngine.stop()
-        midiManager.stop()
-    }
-
     private func dispatch(_ event: NoteEvent) {
-        guard shouldAccept(event), event.confidence >= 0.4 || event.source == .midi else { return }
+        guard event.source == .microphone, event.confidence >= 0.4 else { return }
         if event.phase == .attack {
             lastDetectedPitch = event.pitch
         }
         onNoteEvent?(event)
-    }
-
-    private func shouldAccept(_ event: NoteEvent) -> Bool {
-        switch inputMode {
-        case .microphone:
-            return event.source == .microphone
-        case .midi:
-            return event.source == .midi
-        }
     }
 }
