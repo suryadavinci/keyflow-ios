@@ -103,6 +103,12 @@ public struct ListeningStatusCard: View {
         if recognition.isCalibratingNoise {
             return "Stay quiet — measuring room noise"
         }
+        if let message = recognition.noiseCalibrationMessage, !recognition.isListening || message.contains("Too much") || message.contains("saved") {
+            // Surface fresh calibration outcome even while listening.
+            if message.contains("saved") || message.contains("Too much") || message.contains("Couldn’t") || message.contains("Switch") {
+                return message
+            }
+        }
         if let error = recognition.lastError {
             return error.localizedDescription
         }
@@ -110,12 +116,16 @@ public struct ListeningStatusCard: View {
             return "No MIDI keyboard found — switch to microphone mode"
         }
         if let pitch = recognition.lastDetectedPitch, recognition.isListening {
-            return "Heard: \(NoteEvent.noteName(for: pitch))"
+            let heard = "Heard: \(NoteEvent.noteName(for: pitch))"
+            if recognition.hasNoiseCalibration {
+                return heard
+            }
+            return "\(heard) · Measure room noise if this seems wrong"
         }
         if recognition.inputMode == .microphone, recognition.isListening {
             return recognition.hasNoiseCalibration
                 ? "Microphone ready"
-                : "Hearing odd notes? Measure room noise in Profile"
+                : "Hearing odd notes? Measure room noise"
         }
         return recognition.inputMode.displayName
     }

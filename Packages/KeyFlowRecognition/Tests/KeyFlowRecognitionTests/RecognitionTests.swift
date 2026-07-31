@@ -193,6 +193,14 @@ final class NoiseGateTests: XCTestCase {
         let result = gate.process(samples: silence)
         XCTAssertFalse(result.isOpen)
     }
+
+    func testSeededFloorClampsAdaptation() {
+        var gate = NoiseGate(adaptationRate: 1.0)
+        gate.seed(noiseFloor: 0.002)
+        // Huge quiet reading would otherwise collapse the floor.
+        _ = gate.process(samples: [Float](repeating: 0, count: 512))
+        XCTAssertGreaterThanOrEqual(gate.noiseFloor, 0.002 * 0.85 - 0.00001)
+    }
 }
 
 final class NoteTrackerTests: XCTestCase {

@@ -111,6 +111,13 @@ struct PracticeSessionView: View {
                             .font(KeyFlowTypography.caption)
                     }
                     .disabled(appState.recognition.isCalibratingNoise)
+
+                    if let message = appState.recognition.noiseCalibrationMessage {
+                        Text(message)
+                            .font(KeyFlowTypography.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)
