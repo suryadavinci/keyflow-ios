@@ -35,7 +35,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
         self.noteTracker = NoteTracker(sampleRate: sampleRate)
         self.harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
-        self.noiseGate = NoiseGate(sampleRate: sampleRate, hopSize: bufferSize, holdDurationMs: 150)
+        self.noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
         self.ringBuffer = AnalysisRingBuffer(windowSize: analysisWindowSize, hopSize: bufferSize)
         self.pitchStabilizer = PitchStabilizer(requiredFrames: 3, minConfidence: 0.45)
     }
@@ -48,7 +48,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         yinDetector = YINPitchDetector(sampleRate: sampleRate)
         onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
         harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
-        noiseGate = NoiseGate(sampleRate: sampleRate, hopSize: bufferSize, holdDurationMs: 150)
+        noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
         ringBuffer.reset(prefill: true)
         noteTracker.reset()
         pitchStabilizer.reset()
