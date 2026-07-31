@@ -61,6 +61,7 @@ public final class RecognitionCoordinator: ObservableObject {
     private let audioEngine = AudioRecognitionEngine()
     private let midiManager = MIDIInputManager()
     private static let inputModeKey = "keyflow.inputMode"
+    private var calibrationMessageToken: UUID?
 
     public init() {
         if let raw = UserDefaults.standard.string(forKey: Self.inputModeKey),
@@ -162,7 +163,6 @@ public final class RecognitionCoordinator: ObservableObject {
             noiseCalibrationMessage = "Switch to microphone mode first."
             return false
         }
-        let wasListening = isListening
         if !isListening {
             let started = await startListening()
             guard started else {
@@ -175,15 +175,15 @@ public final class RecognitionCoordinator: ObservableObject {
         switch outcome {
         case .saved:
             noiseCalibrationMessage = "Room noise saved — ready to listen."
-            if !wasListening {
-                // Leave mic on so the learner can immediately verify; Profile toggle still controls it.
-            }
+            scheduleCalibrationMessageClear(after: 3)
             return true
         case .rejectedTooNoisy:
             noiseCalibrationMessage = "Too much sound during measurement — try again in a quieter moment."
+            scheduleCalibrationMessageClear(after: 5)
             return false
         case .unavailable:
             noiseCalibrationMessage = "Couldn’t measure room noise. Check the microphone."
+            scheduleCalibrationMessageClear(after: 5)
             return false
         }
     }
@@ -191,6 +191,17 @@ public final class RecognitionCoordinator: ObservableObject {
     public func clearNoiseCalibration() {
         audioEngine.clearNoiseCalibration()
         noiseCalibrationMessage = "Using automatic noise tracking."
+        scheduleCalibrationMessageClear(after: 3)
+    }
+
+    private func scheduleCalibrationMessageClear(after seconds: TimeInterval) {
+        let token = UUID()
+        calibrationMessageToken = token
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard calibrationMessageToken == token else { return }
+            noiseCalibrationMessage = nil
+        }
     }
 
     private func stopEngines() {

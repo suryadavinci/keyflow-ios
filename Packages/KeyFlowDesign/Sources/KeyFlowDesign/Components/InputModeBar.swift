@@ -103,11 +103,13 @@ public struct ListeningStatusCard: View {
         if recognition.isCalibratingNoise {
             return "Stay quiet — measuring room noise"
         }
-        if let message = recognition.noiseCalibrationMessage, !recognition.isListening || message.contains("Too much") || message.contains("saved") {
-            // Surface fresh calibration outcome even while listening.
-            if message.contains("saved") || message.contains("Too much") || message.contains("Couldn’t") || message.contains("Switch") {
-                return message
-            }
+        if let message = recognition.noiseCalibrationMessage,
+           message.contains("saved")
+            || message.contains("Too much")
+            || message.contains("Couldn’t")
+            || message.contains("automatic")
+            || message.contains("Stay quiet") {
+            return message
         }
         if let error = recognition.lastError {
             return error.localizedDescription
