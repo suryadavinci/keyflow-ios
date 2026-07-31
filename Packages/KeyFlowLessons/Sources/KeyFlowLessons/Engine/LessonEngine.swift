@@ -249,8 +249,9 @@ public final class LessonEngine: ObservableObject {
     private func startTimer() {
         stopTimer()
         displayLink = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            guard let self else { return }
             Task { @MainActor in
-                self?.tick()
+                self.tick()
             }
         }
     }

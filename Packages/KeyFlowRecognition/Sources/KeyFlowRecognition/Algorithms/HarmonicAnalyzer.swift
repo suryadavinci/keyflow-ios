@@ -90,7 +90,6 @@ public struct HarmonicAnalyzer: Sendable {
             let idx = max(0, min(magnitudes.count - 1, b))
             return magnitudes[idx]
         }
-        let frac = Float(bin - Double(b))
         let s0 = magnitudes[b - 1]
         let s1 = magnitudes[b]
         let s2 = magnitudes[b + 1]
