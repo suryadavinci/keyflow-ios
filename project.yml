@@ -1,0 +1,78 @@
+name: KeyFlow
+options:
+  bundleIdPrefix: com.keyflow
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: "4JUY5FSC94"
+    CODE_SIGN_STYLE: Automatic
+
+packages:
+  KeyFlowRecognition:
+    path: Packages/KeyFlowRecognition
+  KeyFlowLessons:
+    path: Packages/KeyFlowLessons
+  KeyFlowMusic:
+    path: Packages/KeyFlowMusic
+  KeyFlowStorage:
+    path: Packages/KeyFlowStorage
+  KeyFlowDesign:
+    path: Packages/KeyFlowDesign
+
+targets:
+  KeyFlow:
+    type: application
+    platform: iOS
+    sources:
+      - path: KeyFlow
+        excludes:
+          - "**/*.xcassets/**"
+    resources:
+      - path: KeyFlow/Assets.xcassets
+    dependencies:
+      - package: KeyFlowRecognition
+      - package: KeyFlowLessons
+      - package: KeyFlowMusic
+      - package: KeyFlowStorage
+      - package: KeyFlowDesign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.keyflow.app
+        INFOPLIST_FILE: KeyFlow/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "4JUY5FSC94"
+
+  KeyFlowTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KeyFlowTests
+    dependencies:
+      - target: KeyFlow
+      - package: KeyFlowRecognition
+      - package: KeyFlowLessons
+      - package: KeyFlowMusic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.keyflow.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  KeyFlow:
+    build:
+      targets:
+        KeyFlow: all
+        KeyFlowTests: [test]
+    test:
+      targets:
+        - KeyFlowTests
+    run:
+      config: Debug

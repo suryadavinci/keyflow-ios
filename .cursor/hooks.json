@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": ".cursor/hooks/build-on-edit.sh",
+        "timeout": 15
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/report-build.sh",
+        "timeout": 300,
+        "loop_limit": 3
+      }
+    ]
+  }
+}

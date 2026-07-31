@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
+    <title>KeyFlow — Live Progress</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #14141f;
+            --border: #2a2a3a;
+            --text: #e8e8f0;
+            --muted: #8888a0;
+            --green: #34d399;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --blue: #60a5fa;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+        .subtitle { color: var(--muted); margin-bottom: 32px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+        .card h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 12px; }
+        .big-number { font-size: 3rem; font-weight: 700; }
+        .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; background: var(--blue); border-radius: 4px; transition: width 0.5s; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge-building { background: #1e3a5f; color: var(--blue); }
+        .badge-reviewing { background: #3b2f0a; color: var(--yellow); }
+        .badge-winning { background: #0a3d2e; color: var(--green); }
+        .badge-losing { background: #3d0a0a; color: var(--red); }
+        .badge-pending { background: var(--border); color: var(--muted); }
+        .score-chart { display: flex; align-items: end; gap: 4px; height: 120px; margin-top: 16px; }
+        .score-bar { flex: 1; background: var(--blue); border-radius: 4px 4px 0 0; min-width: 20px; position: relative; }
+        .score-bar span { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 0.65rem; color: var(--muted); }
+        .gap-list li { padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); }
+        .gap-list li strong { color: var(--red); }
+        .updated { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 32px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 KeyFlow Progress</h1>
+        <p class="subtitle">Native iOS piano learning app — benchmarked against Simply Piano</p>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Overall Completion</h2>
+                <div class="big-number">42%</div>
+                <div class="progress-bar"><div class="progress-fill" style="width:42%"></div></div>
+            </div>
+            <div class="card">
+                <h2>Quality Score</h2>
+                <div class="big-number" style="color:var(--yellow)">6.8<span style="font-size:1rem;color:var(--muted)">/10</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:68%;background:var(--yellow)"></div></div>
+            </div>
+            <div class="card">
+                <h2>Benchmark Wins</h2>
+                <div class="big-number" style="color:var(--green)">4<span style="font-size:1rem;color:var(--muted)">/22</span></div>
+            </div>
+            <div class="card">
+                <h2>Active Workstreams</h2>
+                <div class="big-number" style="color:var(--blue)">6</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:32px">
+            <h2>Quality Score Over Time</h2>
+            <div class="score-chart">
+                <div class="score-bar" style="height:30%"><span>M0</span></div>
+                <div class="score-bar" style="height:45%"><span>M1</span></div>
+                <div class="score-bar" style="height:55%"><span>Now</span></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:32px">
+            <h2>Subsystem Benchmark Status</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subsystem</th>
+                        <th>Builder</th>
+                        <th>Critic</th>
+                        <th>Winner</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Microphone recognition</td>
+                        <td><span class="badge badge-building">Iter 2 — ring buffer</span></td>
+                        <td><span class="badge badge-reviewing">Reviewed</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>6/10</td>
+                    </tr>
+                    <tr>
+                        <td>MIDI input</td>
+                        <td><span class="badge badge-building">Iter 2 — pedal flush</span></td>
+                        <td><span class="badge badge-reviewing">Reviewed</span></td>
+                        <td><span class="badge badge-winning">KeyFlow</span></td>
+                        <td>9/10</td>
+                    </tr>
+                    <tr>
+                        <td>Recognition accuracy</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>4/10</td>
+                    </tr>
+                    <tr>
+                        <td>Latency</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>5/10</td>
+                    </tr>
+                    <tr>
+                        <td>Scrolling sheet music</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>4/10</td>
+                    </tr>
+                    <tr>
+                        <td>Lesson engine</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>5/10</td>
+                    </tr>
+                    <tr>
+                        <td>Auto-pause practice</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>6/10</td>
+                    </tr>
+                    <tr>
+                        <td>Tempo adjustment</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Tie</span></td>
+                        <td>6/10</td>
+                    </tr>
+                    <tr>
+                        <td>Hand isolation</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>5/10</td>
+                    </tr>
+                    <tr>
+                        <td>Onboarding</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>4/10</td>
+                    </tr>
+                    <tr>
+                        <td>Song library</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>3/10</td>
+                    </tr>
+                    <tr>
+                        <td>UI polish</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>4/10</td>
+                    </tr>
+                    <tr>
+                        <td>Persistence / family profiles</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-losing">Simply Piano</span></td>
+                        <td>3/10</td>
+                    </tr>
+                    <tr>
+                        <td>Testing</td>
+                        <td><span class="badge badge-building">Building v1</span></td>
+                        <td><span class="badge badge-pending">Pending</span></td>
+                        <td><span class="badge badge-winning">KeyFlow</span></td>
+                        <td>7/10</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Top Remaining Gaps</h2>
+            <ol class="gap-list">
+                <li><strong>Microphone polyphonic accuracy</strong> — Needs vDSP FFT, real piano fixtures, noise robustness testing</li>
+                <li><strong>Sheet music rendering</strong> — Basic staff lines; needs proper engraving, dynamics, ties</li>
+                <li><strong>Content library</strong> — Only 4 playable songs; Simply Piano has hundreds</li>
+                <li><strong>Physical device testing</strong> — Requires Mac + iPhone/iPad for live mic validation</li>
+                <li><strong>Sustain pedal handling</strong> — Mic path doesn't model pedal; MIDI path partial</li>
+            </ol>
+        </div>
+
+        <p class="updated">Last updated: 2026-07-31 — Iteration 2 (ring buffer, vDSP FFT, critic fixes)</p>
+    </div>
+</body>
+</html>

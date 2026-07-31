@@ -1,0 +1,7 @@
+.cursor/hooks/state/
+.cursor/hooks/logs/
+.build/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+*.xcuserstate
+DerivedData/
+xcuserdata/

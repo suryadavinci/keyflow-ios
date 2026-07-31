@@ -1,0 +1,320 @@
+import Foundation
+
+/// Polyphonic piano note recognition from audio buffers.
+public final class PolyphonicRecognizer: @unchecked Sendable {
+    public private(set) var sampleRate: Double
+    public let bufferSize: Int
+    public let analysisWindowSize: Int
+
+    private var yinDetector: YINPitchDetector
+    private var onsetDetector: OnsetDetector
+    private let noteTracker: NoteTracker
+    private var harmonicAnalyzer: HarmonicAnalyzer
+    private var noiseGate: NoiseGate
+    private var ringBuffer: AnalysisRingBuffer
+    private var pitchStabilizer: PitchStabilizer
+    private var lastOnsetTime: TimeInterval = -1
+    private let onsetRefractory: TimeInterval = 0.06
+    private var stabilizerWindowOpenUntil: TimeInterval = -1
+    private let stabilizerWindowDuration: TimeInterval = 0.08
+
+    private var sampleTime: TimeInterval = 0
+    private let lock = NSLock()
+
+    public var onNoteEvent: ((NoteEvent) -> Void)?
+
+    public init(
+        sampleRate: Double = 44100,
+        bufferSize: Int = 512,
+        analysisWindowSize: Int = 2048
+    ) {
+        self.sampleRate = sampleRate
+        self.bufferSize = bufferSize
+        self.analysisWindowSize = analysisWindowSize
+        self.yinDetector = YINPitchDetector(sampleRate: sampleRate)
+        self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
+        self.noteTracker = NoteTracker(sampleRate: sampleRate)
+        self.harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
+        self.noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
+        self.ringBuffer = AnalysisRingBuffer(windowSize: analysisWindowSize, hopSize: bufferSize)
+        self.pitchStabilizer = PitchStabilizer(requiredFrames: 2, minConfidence: 0.4)
+    }
+
+    public func reconfigure(sampleRate: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard abs(self.sampleRate - sampleRate) > 1 else { return }
+        self.sampleRate = sampleRate
+        yinDetector = YINPitchDetector(sampleRate: sampleRate)
+        onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize, threshold: 0.45)
+        harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
+        noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
+        ringBuffer.reset(prefill: true)
+        noteTracker.reset()
+        pitchStabilizer.reset()
+        sampleTime = 0
+        lastOnsetTime = -1
+    }
+
+    public func reset() {
+        lock.lock()
+        defer { lock.unlock() }
+        sampleTime = 0
+        onsetDetector.reset()
+        noteTracker.reset()
+        noiseGate.reset()
+        ringBuffer.reset(prefill: true)
+        pitchStabilizer.reset()
+        lastOnsetTime = -1
+        stabilizerWindowOpenUntil = -1
+    }
+
+    public func process(samples: [Float]) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let timestamp = sampleTime
+        sampleTime += Double(samples.count) / sampleRate
+
+        guard let window = ringBuffer.append(samples) else { return }
+
+        // Gate on full window energy for stability.
+        let windowRMS = NoiseGate.rms(of: window)
+        let hopGate = noiseGate.process(samples: samples)
+        let gateOpen = hopGate.isOpen && windowRMS > hopGate.threshold
+
+        if !gateOpen {
+            pitchStabilizer.clearConfirmed()
+            stabilizerWindowOpenUntil = -1
+            let releases = noteTracker.processSilence(timestamp: timestamp)
+            releases.forEach { onNoteEvent?($0) }
+            return
+        }
+
+        var isOnset = onsetDetector.process(samples: window, timestamp: timestamp).isOnset
+        if isOnset && timestamp - lastOnsetTime < onsetRefractory {
+            isOnset = false
+        }
+        if isOnset {
+            lastOnsetTime = timestamp
+            stabilizerWindowOpenUntil = timestamp + stabilizerWindowDuration
+        }
+
+        let stabilizerOnset = isOnset || timestamp < stabilizerWindowOpenUntil
+
+        var detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)] = []
+        let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 6)
+        for peak in peaks {
+            detectedPitches.append((peak.pitch, peak.confidence, peak.velocity))
+        }
+
+        // YIN only as monophonic fallback when no harmonic peaks found.
+        if detectedPitches.isEmpty, isOnset {
+            if let yin = yinDetector.detect(in: window), yin.confidence >= 0.5 {
+                let pitch = NoteEvent.pitch(from: yin.frequency)
+                detectedPitches.append((pitch, yin.confidence, min(1, windowRMS * 10)))
+            }
+        }
+
+        // Polyphonic chords bypass single-note stabilizer; monophonic uses confirmation frames.
+        if detectedPitches.count >= 2 {
+            let ranked = detectedPitches.sorted { $0.1 > $1.1 }
+            let peakConfidence = ranked[0].1
+            detectedPitches = ranked
+                .prefix(3)
+                .filter { $0.1 >= max(peakConfidence * 0.6, 0.4) }
+            if stabilizerOnset { isOnset = true }
+        } else if let confirmed = pitchStabilizer.process(
+            pitches: detectedPitches,
+            isOnset: stabilizerOnset,
+            gateOpen: gateOpen
+        ) {
+            detectedPitches = [(confirmed.pitch, confirmed.confidence, confirmed.velocity)]
+            isOnset = true
+        } else if !stabilizerOnset {
+            // During sustain: only update existing active notes, don't create new ones.
+            detectedPitches = detectedPitches.filter { p in
+                noteTracker.isTracking(pitch: p.pitch) && p.confidence >= 0.35
+            }
+        } else {
+            // Onset but not yet confirmed — don't emit yet.
+            detectedPitches = []
+        }
+
+        let events = noteTracker.update(
+            detectedPitches: detectedPitches,
+            isOnset: isOnset,
+            timestamp: timestamp,
+            overallEnergy: windowRMS
+        )
+
+        for event in events where event.confidence >= 0.3 {
+            onNoteEvent?(event)
+        }
+    }
+
+    public func analyzeRecording(samples: [Float]) -> [NoteEvent] {
+        reset()
+        var events: [NoteEvent] = []
+        onNoteEvent = { events.append($0) }
+        var offset = 0
+        while offset + bufferSize <= samples.count {
+            process(samples: Array(samples[offset..<(offset + bufferSize)]))
+            offset += bufferSize
+        }
+        onNoteEvent = nil
+        return events
+    }
+}
+
+/// Tracks note attack/sustain/release with pitch stickiness.
+public final class NoteTracker: @unchecked Sendable {
+    private struct ActiveNote {
+        var pitch: Int
+        var velocity: Float
+        var startTime: TimeInterval
+        var lastSeen: TimeInterval
+        var confidence: Float
+        var phase: NotePhase
+        var peakEnergy: Float
+        var sustainFrames: Int
+    }
+
+    private var activeNotes: [Int: ActiveNote] = [:]
+    private let releaseTimeout: TimeInterval
+    private let sustainTimeout: TimeInterval
+    private let attackMinDuration: TimeInterval
+    private let sustainEnergyDecayRatio: Float
+
+    public init(
+        sampleRate: Double,
+        releaseTimeout: TimeInterval = 0.15,
+        sustainTimeout: TimeInterval = 6.0,
+        attackMinDuration: TimeInterval = 0.012,
+        sustainEnergyDecayRatio: Float = 0.35
+    ) {
+        self.releaseTimeout = releaseTimeout
+        self.sustainTimeout = sustainTimeout
+        self.attackMinDuration = attackMinDuration
+        self.sustainEnergyDecayRatio = sustainEnergyDecayRatio
+    }
+
+    public func reset() { activeNotes = [:] }
+
+    public func isTracking(pitch: Int) -> Bool {
+        activeNotes[pitch] != nil || activeNotes.keys.contains(where: { abs($0 - pitch) <= 1 })
+    }
+
+    public func processSilence(timestamp: TimeInterval) -> [NoteEvent] {
+        releaseStaleNotes(currentPitches: [], timestamp: timestamp)
+    }
+
+    public func update(
+        detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)],
+        isOnset: Bool,
+        timestamp: TimeInterval,
+        overallEnergy: Float
+    ) -> [NoteEvent] {
+        var events: [NoteEvent] = []
+        var currentPitches = Set<Int>()
+
+        for detection in detectedPitches {
+            let matchedPitch = matchActivePitch(detection.pitch)
+            let pitchKey = matchedPitch ?? detection.pitch
+            currentPitches.insert(pitchKey)
+
+            if let existingPitch = matchedPitch, var note = activeNotes[existingPitch] {
+                note.lastSeen = timestamp
+                note.confidence = max(note.confidence, detection.confidence)
+                note.velocity = max(note.velocity, detection.velocity)
+                note.peakEnergy = max(note.peakEnergy, overallEnergy)
+                note.sustainFrames += 1
+
+                if note.phase == .attack && shouldEnterSustain(
+                    note: note,
+                    detection: detection,
+                    overallEnergy: overallEnergy,
+                    timestamp: timestamp
+                ) {
+                    note.phase = .sustain
+                    events.append(makeEvent(note: note, phase: .sustain))
+                }
+                activeNotes[existingPitch] = note
+            } else if isOnset || detection.confidence > 0.5 {
+                let note = ActiveNote(
+                    pitch: detection.pitch,
+                    velocity: detection.velocity,
+                    startTime: timestamp,
+                    lastSeen: timestamp,
+                    confidence: detection.confidence,
+                    phase: .attack,
+                    peakEnergy: overallEnergy,
+                    sustainFrames: 0
+                )
+                activeNotes[detection.pitch] = note
+                events.append(makeEvent(note: note, phase: .attack))
+            }
+        }
+
+        events += releaseStaleNotes(currentPitches: currentPitches, timestamp: timestamp)
+        return events
+    }
+
+    private func shouldEnterSustain(
+        note: ActiveNote,
+        detection: (pitch: Int, confidence: Float, velocity: Float),
+        overallEnergy: Float,
+        timestamp: TimeInterval
+    ) -> Bool {
+        let attackDuration = timestamp - note.startTime
+        guard attackDuration >= attackMinDuration else { return false }
+
+        let energyDecayed = note.peakEnergy > 0
+            && overallEnergy <= note.peakEnergy * (1 - sustainEnergyDecayRatio)
+        let harmonicStable = detection.confidence >= note.confidence * 0.65
+        let framesStable = note.sustainFrames >= 1
+
+        return harmonicStable && (energyDecayed || framesStable)
+    }
+
+    private func matchActivePitch(_ pitch: Int) -> Int? {
+        if activeNotes[pitch] != nil { return pitch }
+        return activeNotes.keys.first { abs($0 - pitch) <= 1 }
+    }
+
+    private func releaseStaleNotes(currentPitches: Set<Int>, timestamp: TimeInterval) -> [NoteEvent] {
+        var events: [NoteEvent] = []
+        var toRemove: [Int] = []
+
+        for (pitch, note) in activeNotes {
+            let stillActive = currentPitches.contains(pitch)
+                || currentPitches.contains(where: { abs($0 - pitch) <= 1 })
+            if stillActive { continue }
+
+            if timestamp - note.lastSeen > releaseTimeout {
+                events.append(makeEvent(note: note, phase: .release))
+                toRemove.append(pitch)
+            }
+        }
+
+        for pitch in toRemove { activeNotes.removeValue(forKey: pitch) }
+
+        for (pitch, note) in activeNotes where timestamp - note.startTime > sustainTimeout {
+            events.append(makeEvent(note: note, phase: .release))
+            activeNotes.removeValue(forKey: pitch)
+        }
+
+        return events
+    }
+
+    private func makeEvent(note: ActiveNote, phase: NotePhase) -> NoteEvent {
+        NoteEvent(
+            pitch: note.pitch,
+            velocity: note.velocity,
+            timestamp: phase == .release ? note.lastSeen : note.startTime,
+            phase: phase,
+            source: .microphone,
+            confidence: note.confidence
+        )
+    }
+}
