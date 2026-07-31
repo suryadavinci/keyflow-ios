@@ -1,6 +1,5 @@
 import SwiftUI
 import KeyFlowRecognition
-import KeyFlowDesign
 
 /// Microphone listening status card shown across Learn, Practice, and Profile.
 public struct ListeningStatusCard: View {
