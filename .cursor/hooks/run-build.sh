@@ -133,6 +133,30 @@ run_xcodebuild() {
 exit_code=1
 built=0
 
+# Linux / cloud agents: no Xcode. Build via SwiftPM (Linux package subset).
+if ! command -v xcodebuild >/dev/null 2>&1; then
+  echo "[keyflow-build] xcodebuild not found; using SwiftPM (swift build)" | tee -a "$OUTPUT_FILE"
+  export PATH="/opt/swift/usr/bin:${PATH:-}"
+  if ! command -v swift >/dev/null 2>&1; then
+    echo "[keyflow-build] swift not found on PATH" | tee -a "$OUTPUT_FILE"
+    write_status "failed" 127 "Swift toolchain not available. Install via scripts/setup-dev-environment.sh" "environment"
+    echo "[keyflow-build] finished status=failed exit=127" | tee -a "$OUTPUT_FILE"
+    exit 127
+  fi
+  set +o pipefail
+  swift build 2>&1 | tee -a "$OUTPUT_FILE"
+  exit_code=${PIPESTATUS[0]}
+  set -o pipefail
+  if [[ "$exit_code" -eq 0 ]]; then
+    write_status "passed" 0 "KeyFlow SwiftPM build succeeded (Linux)."
+    echo "[keyflow-build] finished status=passed" | tee -a "$OUTPUT_FILE"
+  else
+    write_status "failed" "$exit_code" "KeyFlow SwiftPM build failed. See .cursor/hooks/logs/last-build.txt"
+    echo "[keyflow-build] finished status=failed exit=$exit_code" | tee -a "$OUTPUT_FILE"
+  fi
+  exit "$exit_code"
+fi
+
 if command -v xcodegen >/dev/null 2>&1; then
   echo "[keyflow-build] generating Xcode project with XcodeGen" | tee -a "$OUTPUT_FILE"
   if xcodegen generate >>"$OUTPUT_FILE" 2>&1 && [[ -d KeyFlow.xcodeproj ]]; then
