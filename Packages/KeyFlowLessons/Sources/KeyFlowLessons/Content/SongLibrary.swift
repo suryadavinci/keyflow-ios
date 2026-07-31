@@ -2,12 +2,12 @@ import Foundation
 import KeyFlowMusic
 
 /// Catalog entry for lessons and songs.
-public struct LibraryItem: Identifiable, Sendable, Codable {
+public struct CatalogItem: Identifiable, Sendable, Codable {
     public let id: UUID
     public let title: String
     public let artist: String?
     public let difficulty: Difficulty
-    public let category: Category
+    public let category: ContentCategory
     public let durationSeconds: Int
     public let isPremium: Bool
     public let musicXMLResource: String?
@@ -17,7 +17,7 @@ public struct LibraryItem: Identifiable, Sendable, Codable {
         title: String,
         artist: String? = nil,
         difficulty: Difficulty,
-        category: Category,
+        category: ContentCategory,
         durationSeconds: Int,
         isPremium: Bool = false,
         musicXMLResource: String? = nil
@@ -43,7 +43,7 @@ public enum Difficulty: String, Sendable, Codable, CaseIterable {
     }
 }
 
-public enum Category: String, Sendable, Codable, CaseIterable {
+public enum ContentCategory: String, Sendable, Codable, CaseIterable {
     case lesson
     case song
     case exercise
@@ -54,29 +54,29 @@ public enum Category: String, Sendable, Codable, CaseIterable {
 public struct SongLibrary: Sendable {
     public static let shared = SongLibrary()
 
-    public let items: [LibraryItem]
+    public let items: [CatalogItem]
 
     public init() {
         items = Self.builtInItems
     }
 
-    public func items(for difficulty: Difficulty) -> [LibraryItem] {
+    public func items(for difficulty: Difficulty) -> [CatalogItem] {
         items.filter { $0.difficulty == difficulty }
     }
 
-    public func items(for category: Category) -> [LibraryItem] {
+    public func items(for category: ContentCategory) -> [CatalogItem] {
         items.filter { $0.category == category }
     }
 
-    private static let builtInItems: [LibraryItem] = [
-        LibraryItem(title: "Middle C Discovery", difficulty: .beginner, category: .lesson, durationSeconds: 120, musicXMLResource: "middle_c"),
-        LibraryItem(title: "Five-Finger C Position", difficulty: .beginner, category: .lesson, durationSeconds: 180, musicXMLResource: "five_finger_c"),
-        LibraryItem(title: "Hot Cross Buns", difficulty: .beginner, category: .song, durationSeconds: 60, musicXMLResource: "hot_cross_buns"),
-        LibraryItem(title: "Ode to Joy", artist: "Beethoven", difficulty: .beginner, category: .song, durationSeconds: 120, musicXMLResource: "ode_to_joy"),
-        LibraryItem(title: "Left Hand Bass Lines", difficulty: .intermediate, category: .exercise, durationSeconds: 240),
-        LibraryItem(title: "Chord Transitions", difficulty: .intermediate, category: .exercise, durationSeconds: 300),
-        LibraryItem(title: "Für Elise (Intro)", artist: "Beethoven", difficulty: .intermediate, category: .song, durationSeconds: 90, isPremium: true),
-        LibraryItem(title: "Reading Ledger Lines", difficulty: .intermediate, category: .theory, durationSeconds: 180),
+    private static let builtInItems: [CatalogItem] = [
+        CatalogItem(title: "Middle C Discovery", difficulty: .beginner, category: .lesson, durationSeconds: 120, musicXMLResource: "middle_c"),
+        CatalogItem(title: "Five-Finger C Position", difficulty: .beginner, category: .lesson, durationSeconds: 180, musicXMLResource: "five_finger_c"),
+        CatalogItem(title: "Hot Cross Buns", difficulty: .beginner, category: .song, durationSeconds: 60, musicXMLResource: "hot_cross_buns"),
+        CatalogItem(title: "Ode to Joy", artist: "Beethoven", difficulty: .beginner, category: .song, durationSeconds: 120, musicXMLResource: "ode_to_joy"),
+        CatalogItem(title: "Left Hand Bass Lines", difficulty: .intermediate, category: .exercise, durationSeconds: 240),
+        CatalogItem(title: "Chord Transitions", difficulty: .intermediate, category: .exercise, durationSeconds: 300),
+        CatalogItem(title: "Für Elise (Intro)", artist: "Beethoven", difficulty: .intermediate, category: .song, durationSeconds: 90, isPremium: true),
+        CatalogItem(title: "Reading Ledger Lines", difficulty: .intermediate, category: .theory, durationSeconds: 180),
     ]
 }
 
@@ -118,7 +118,7 @@ public struct LessonContentFactory: Sendable {
         return Score(title: "Ode to Joy", composer: "Beethoven", tempo: 110, notes: notes)
     }
 
-    public func score(for item: LibraryItem) -> Score? {
+    public func score(for item: CatalogItem) -> Score? {
         switch item.musicXMLResource {
         case "middle_c": return makeMiddleCDiscovery()
         case "hot_cross_buns": return makeHotCrossBuns()

@@ -1,0 +1,591 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		387D48D946A40551896F6898 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2880F23393C401772D5312 /* OnboardingView.swift */; };
+		4BAA6575A505779D53132FE7 /* PracticeSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9758AFBF89DF41270D337B /* PracticeSessionView.swift */; };
+		6B3391AF7B69AA5AF54AD40A /* KeyFlowRecognition in Frameworks */ = {isa = PBXBuildFile; productRef = ED963DBEFD1D68E77E22849C /* KeyFlowRecognition */; };
+		6D12482AF05266D53475483E /* KeyFlowSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1586C20767FA4062FCD03499 /* KeyFlowSmokeTests.swift */; };
+		79E671F0F9E374153CF681B9 /* KeyFlowMusic in Frameworks */ = {isa = PBXBuildFile; productRef = 9119B96D6C1332E82E6053C3 /* KeyFlowMusic */; };
+		7B3728635CB7E207537391D6 /* KeyFlowMusic in Frameworks */ = {isa = PBXBuildFile; productRef = 6D90A05938AD635E29E83A60 /* KeyFlowMusic */; };
+		A8292C5C625A2637BCFBCC78 /* KeyFlowLessons in Frameworks */ = {isa = PBXBuildFile; productRef = 036FBB7AD813504F978383F0 /* KeyFlowLessons */; };
+		AF5BE9EE0D6A7B25A5642816 /* KeyFlowStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 22FB3AC0DD9B7F6B944F93F6 /* KeyFlowStorage */; };
+		BC8E32C966C715B32C6F39FE /* KeyFlowLessons in Frameworks */ = {isa = PBXBuildFile; productRef = 0BA0FD1A9036A35D92064386 /* KeyFlowLessons */; };
+		C693009A2B6043E19ABF45B5 /* KeyFlowRecognition in Frameworks */ = {isa = PBXBuildFile; productRef = DF7C02842F72F7A9A35480FB /* KeyFlowRecognition */; };
+		C82FA39C5A16D8B1A15AC5E4 /* KeyFlowDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 3881C39D8B76FEDEC43A1D52 /* KeyFlowDesign */; };
+		CD7D942A7BAAD804340BB73B /* KeyFlowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0336361413355CCA0228D1B /* KeyFlowApp.swift */; };
+		D48BBE8C88F7E863C327E06F /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337A87EBB4BD08A21F12895F /* HomeView.swift */; };
+		EE48ABCA2931C908D635AC78 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5BEC3AE255EA281BA1C3F0E /* LibraryView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A4777DD877AF2F7E4234DE54 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7F6BB6B7A91699D22858D6C5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2079CEA377E9D14DAFAAF20E;
+			remoteInfo = KeyFlow;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		09D46F623CC585C84C4D79A1 /* KeyFlowLessons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KeyFlowLessons; path = Packages/KeyFlowLessons; sourceTree = SOURCE_ROOT; };
+		0B5BDEDF801B6A7246EE4810 /* KeyFlowDesign */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KeyFlowDesign; path = Packages/KeyFlowDesign; sourceTree = SOURCE_ROOT; };
+		1586C20767FA4062FCD03499 /* KeyFlowSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyFlowSmokeTests.swift; sourceTree = "<group>"; };
+		161ABD7C98E3783CA0813DFE /* KeyFlowMusic */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KeyFlowMusic; path = Packages/KeyFlowMusic; sourceTree = SOURCE_ROOT; };
+		27AF356C39031AEACCC222BD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		2F6F81C3FCE0E68673251671 /* KeyFlowRecognition */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KeyFlowRecognition; path = Packages/KeyFlowRecognition; sourceTree = SOURCE_ROOT; };
+		318199C1F7CF450F34B62AA0 /* KeyFlowStorage */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KeyFlowStorage; path = Packages/KeyFlowStorage; sourceTree = SOURCE_ROOT; };
+		337A87EBB4BD08A21F12895F /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		3D9758AFBF89DF41270D337B /* PracticeSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSessionView.swift; sourceTree = "<group>"; };
+		6DCABBD64A6C7B66AE3AEBA5 /* KeyFlow.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KeyFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2880F23393C401772D5312 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		90F5BD4C5BD10A0C8851F929 /* KeyFlowTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KeyFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B5BEC3AE255EA281BA1C3F0E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		D0336361413355CCA0228D1B /* KeyFlowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyFlowApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F982F2F8B2EDBEAB25852999 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6B3391AF7B69AA5AF54AD40A /* KeyFlowRecognition in Frameworks */,
+				A8292C5C625A2637BCFBCC78 /* KeyFlowLessons in Frameworks */,
+				7B3728635CB7E207537391D6 /* KeyFlowMusic in Frameworks */,
+				AF5BE9EE0D6A7B25A5642816 /* KeyFlowStorage in Frameworks */,
+				C82FA39C5A16D8B1A15AC5E4 /* KeyFlowDesign in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FD7B8AFD1D9445615B873F48 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C693009A2B6043E19ABF45B5 /* KeyFlowRecognition in Frameworks */,
+				BC8E32C966C715B32C6F39FE /* KeyFlowLessons in Frameworks */,
+				79E671F0F9E374153CF681B9 /* KeyFlowMusic in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2A21D2EF17F64FACF0656628 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				0B5BDEDF801B6A7246EE4810 /* KeyFlowDesign */,
+				09D46F623CC585C84C4D79A1 /* KeyFlowLessons */,
+				161ABD7C98E3783CA0813DFE /* KeyFlowMusic */,
+				2F6F81C3FCE0E68673251671 /* KeyFlowRecognition */,
+				318199C1F7CF450F34B62AA0 /* KeyFlowStorage */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		325E0B88DC6214DB4AC6F6D9 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D0336361413355CCA0228D1B /* KeyFlowApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		3B9599C7B255475295E3659F /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				8B2880F23393C401772D5312 /* OnboardingView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		521E46FF6D2E8AB2AA22C378 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				B5BEC3AE255EA281BA1C3F0E /* LibraryView.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		568C84487250D0734244842D /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				96F65691091519902870D797 /* Home */,
+				521E46FF6D2E8AB2AA22C378 /* Library */,
+				3B9599C7B255475295E3659F /* Onboarding */,
+				65F343EE3BCFCEDF0DC43F51 /* Practice */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		65F343EE3BCFCEDF0DC43F51 /* Practice */ = {
+			isa = PBXGroup;
+			children = (
+				3D9758AFBF89DF41270D337B /* PracticeSessionView.swift */,
+			);
+			path = Practice;
+			sourceTree = "<group>";
+		};
+		77F9793C1679C89B4142429E /* KeyFlow */ = {
+			isa = PBXGroup;
+			children = (
+				27AF356C39031AEACCC222BD /* Info.plist */,
+				325E0B88DC6214DB4AC6F6D9 /* App */,
+				568C84487250D0734244842D /* Features */,
+			);
+			path = KeyFlow;
+			sourceTree = "<group>";
+		};
+		7AAA5D1A00A0849C2FA4913F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6DCABBD64A6C7B66AE3AEBA5 /* KeyFlow.app */,
+				90F5BD4C5BD10A0C8851F929 /* KeyFlowTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		888127DC86048D0AD6B7B2B3 /* KeyFlowTests */ = {
+			isa = PBXGroup;
+			children = (
+				1586C20767FA4062FCD03499 /* KeyFlowSmokeTests.swift */,
+			);
+			path = KeyFlowTests;
+			sourceTree = "<group>";
+		};
+		96F65691091519902870D797 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				337A87EBB4BD08A21F12895F /* HomeView.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		A2246FD9CDC13B3EC4350F73 = {
+			isa = PBXGroup;
+			children = (
+				77F9793C1679C89B4142429E /* KeyFlow */,
+				888127DC86048D0AD6B7B2B3 /* KeyFlowTests */,
+				2A21D2EF17F64FACF0656628 /* Packages */,
+				7AAA5D1A00A0849C2FA4913F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2079CEA377E9D14DAFAAF20E /* KeyFlow */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 06E79B5E511FA3CD3A26EFD8 /* Build configuration list for PBXNativeTarget "KeyFlow" */;
+			buildPhases = (
+				FB9AAFB233AF5575AA7F210A /* Sources */,
+				F982F2F8B2EDBEAB25852999 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KeyFlow;
+			packageProductDependencies = (
+				ED963DBEFD1D68E77E22849C /* KeyFlowRecognition */,
+				036FBB7AD813504F978383F0 /* KeyFlowLessons */,
+				6D90A05938AD635E29E83A60 /* KeyFlowMusic */,
+				22FB3AC0DD9B7F6B944F93F6 /* KeyFlowStorage */,
+				3881C39D8B76FEDEC43A1D52 /* KeyFlowDesign */,
+			);
+			productName = KeyFlow;
+			productReference = 6DCABBD64A6C7B66AE3AEBA5 /* KeyFlow.app */;
+			productType = "com.apple.product-type.application";
+		};
+		89529E21F24D120CADB3BEA2 /* KeyFlowTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D9F9993A4607B1E3FAB984C0 /* Build configuration list for PBXNativeTarget "KeyFlowTests" */;
+			buildPhases = (
+				375E17121FFE6F0D7621B9D5 /* Sources */,
+				FD7B8AFD1D9445615B873F48 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				41A8892BC27FD9E9BEC258CD /* PBXTargetDependency */,
+			);
+			name = KeyFlowTests;
+			packageProductDependencies = (
+				DF7C02842F72F7A9A35480FB /* KeyFlowRecognition */,
+				0BA0FD1A9036A35D92064386 /* KeyFlowLessons */,
+				9119B96D6C1332E82E6053C3 /* KeyFlowMusic */,
+			);
+			productName = KeyFlowTests;
+			productReference = 90F5BD4C5BD10A0C8851F929 /* KeyFlowTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7F6BB6B7A91699D22858D6C5 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					2079CEA377E9D14DAFAAF20E = {
+						DevelopmentTeam = 4JUY5FSC94;
+						ProvisioningStyle = Automatic;
+					};
+					89529E21F24D120CADB3BEA2 = {
+						DevelopmentTeam = 4JUY5FSC94;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 6EFFF3FB9B9022E611151EB9 /* Build configuration list for PBXProject "KeyFlow" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A2246FD9CDC13B3EC4350F73;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C45AD62BA7896A264023CB71 /* XCLocalSwiftPackageReference "Packages/KeyFlowDesign" */,
+				DBB59FCD8A2287BCB91217CA /* XCLocalSwiftPackageReference "Packages/KeyFlowLessons" */,
+				81CA5287CA43271E4BFDC933 /* XCLocalSwiftPackageReference "Packages/KeyFlowMusic" */,
+				7E98EFF46C4C61DACEB4D5E2 /* XCLocalSwiftPackageReference "Packages/KeyFlowRecognition" */,
+				FD62D2427027167E3C984EEA /* XCLocalSwiftPackageReference "Packages/KeyFlowStorage" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7AAA5D1A00A0849C2FA4913F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2079CEA377E9D14DAFAAF20E /* KeyFlow */,
+				89529E21F24D120CADB3BEA2 /* KeyFlowTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		375E17121FFE6F0D7621B9D5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D12482AF05266D53475483E /* KeyFlowSmokeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB9AAFB233AF5575AA7F210A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D48BBE8C88F7E863C327E06F /* HomeView.swift in Sources */,
+				CD7D942A7BAAD804340BB73B /* KeyFlowApp.swift in Sources */,
+				EE48ABCA2931C908D635AC78 /* LibraryView.swift in Sources */,
+				387D48D946A40551896F6898 /* OnboardingView.swift in Sources */,
+				4BAA6575A505779D53132FE7 /* PracticeSessionView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		41A8892BC27FD9E9BEC258CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2079CEA377E9D14DAFAAF20E /* KeyFlow */;
+			targetProxy = A4777DD877AF2F7E4234DE54 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1506F17C3DBB49069942020C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4JUY5FSC94;
+				INFOPLIST_FILE = KeyFlow/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.keyflow.app;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		541784CD74C20C770283AE14 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.keyflow.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeyFlow.app/KeyFlow";
+			};
+			name = Debug;
+		};
+		69B6834B9C81EABAA92F3B9E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 4JUY5FSC94;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		76F5F61B335F9E84B2D60570 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.keyflow.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KeyFlow.app/KeyFlow";
+			};
+			name = Release;
+		};
+		7B76CE86595C7F3AF52F1C4E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 4JUY5FSC94;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		DA44B34A2B3BE0E015730091 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 4JUY5FSC94;
+				INFOPLIST_FILE = KeyFlow/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.keyflow.app;
+				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		06E79B5E511FA3CD3A26EFD8 /* Build configuration list for PBXNativeTarget "KeyFlow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA44B34A2B3BE0E015730091 /* Debug */,
+				1506F17C3DBB49069942020C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6EFFF3FB9B9022E611151EB9 /* Build configuration list for PBXProject "KeyFlow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B76CE86595C7F3AF52F1C4E /* Debug */,
+				69B6834B9C81EABAA92F3B9E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D9F9993A4607B1E3FAB984C0 /* Build configuration list for PBXNativeTarget "KeyFlowTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				541784CD74C20C770283AE14 /* Debug */,
+				76F5F61B335F9E84B2D60570 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		7E98EFF46C4C61DACEB4D5E2 /* XCLocalSwiftPackageReference "Packages/KeyFlowRecognition" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KeyFlowRecognition;
+		};
+		81CA5287CA43271E4BFDC933 /* XCLocalSwiftPackageReference "Packages/KeyFlowMusic" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KeyFlowMusic;
+		};
+		C45AD62BA7896A264023CB71 /* XCLocalSwiftPackageReference "Packages/KeyFlowDesign" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KeyFlowDesign;
+		};
+		DBB59FCD8A2287BCB91217CA /* XCLocalSwiftPackageReference "Packages/KeyFlowLessons" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KeyFlowLessons;
+		};
+		FD62D2427027167E3C984EEA /* XCLocalSwiftPackageReference "Packages/KeyFlowStorage" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KeyFlowStorage;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		036FBB7AD813504F978383F0 /* KeyFlowLessons */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowLessons;
+		};
+		0BA0FD1A9036A35D92064386 /* KeyFlowLessons */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowLessons;
+		};
+		22FB3AC0DD9B7F6B944F93F6 /* KeyFlowStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowStorage;
+		};
+		3881C39D8B76FEDEC43A1D52 /* KeyFlowDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowDesign;
+		};
+		6D90A05938AD635E29E83A60 /* KeyFlowMusic */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowMusic;
+		};
+		9119B96D6C1332E82E6053C3 /* KeyFlowMusic */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowMusic;
+		};
+		DF7C02842F72F7A9A35480FB /* KeyFlowRecognition */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowRecognition;
+		};
+		ED963DBEFD1D68E77E22849C /* KeyFlowRecognition */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KeyFlowRecognition;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 7F6BB6B7A91699D22858D6C5 /* Project object */;
+}

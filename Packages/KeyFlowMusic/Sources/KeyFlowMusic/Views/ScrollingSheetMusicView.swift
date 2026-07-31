@@ -92,8 +92,16 @@ public struct ScrollingSheetMusicView: View {
                 }
             }
         }
-        .background(Color(.systemBackground))
+        .background(sheetBackgroundColor)
         .accessibilityLabel("Sheet music for \(score.title)")
+    }
+
+    private var sheetBackgroundColor: Color {
+        #if canImport(UIKit)
+        Color(.systemBackground)
+        #else
+        Color(red: 1, green: 1, blue: 1)
+        #endif
     }
 
     private var playheadXOffset: CGFloat {

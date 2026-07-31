@@ -35,8 +35,14 @@ public enum KeyFlowColors {
         dark: Color(red: 1.0, green: 0.40, blue: 0.40)
     )
     public static let pending = Color.primary.opacity(0.6)
-    public static let surface = Color(.secondarySystemBackground)
-    public static let skeleton = Color(.tertiarySystemFill)
+    public static let surface = Color(
+        light: Color(red: 0.95, green: 0.95, blue: 0.97),
+        dark: Color(red: 0.11, green: 0.11, blue: 0.12)
+    )
+    public static let skeleton = Color(
+        light: Color(red: 0.90, green: 0.90, blue: 0.92),
+        dark: Color(red: 0.22, green: 0.22, blue: 0.24)
+    )
 }
 
 public enum KeyFlowTypography {

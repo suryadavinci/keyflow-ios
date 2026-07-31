@@ -38,6 +38,7 @@ public final class AudioRecognitionEngine: ObservableObject {
 
     public func start() async throws {
         #if canImport(AVFoundation)
+        #if os(iOS)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
         try session.setPreferredSampleRate(sampleRate)
@@ -62,6 +63,7 @@ public final class AudioRecognitionEngine: ObservableObject {
             state = .permissionDenied
             return
         }
+        #endif
 
         let engine = AVAudioEngine()
         let input = engine.inputNode

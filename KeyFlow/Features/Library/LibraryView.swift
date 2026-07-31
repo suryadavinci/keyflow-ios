@@ -5,9 +5,9 @@ import KeyFlowDesign
 import KeyFlowStorage
 
 struct LibraryView: View {
-    @State private var selectedCategory: Category = .lesson
+    @State private var selectedCategory: ContentCategory = .lesson
     @State private var selectedDifficulty: Difficulty?
-    @State private var selectedItem: LibraryItem?
+    @State private var selectedItem: CatalogItem?
     @State private var isLoading = true
 
     private let library = SongLibrary.shared
@@ -50,7 +50,7 @@ struct LibraryView: View {
 
     private var categoryPicker: some View {
         Picker("Category", selection: $selectedCategory) {
-            ForEach(Category.allCases, id: \.self) { cat in
+            ForEach(ContentCategory.allCases, id: \.self) { cat in
                 Text(cat.rawValue.capitalized).tag(cat)
             }
         }
@@ -74,7 +74,7 @@ struct LibraryView: View {
         }
     }
 
-    private var filteredItems: [LibraryItem] {
+    private var filteredItems: [CatalogItem] {
         var items = library.items(for: selectedCategory)
         if let diff = selectedDifficulty {
             items = items.filter { $0.difficulty == diff }
@@ -84,7 +84,7 @@ struct LibraryView: View {
 }
 
 struct LibraryRow: View {
-    let item: LibraryItem
+    let item: CatalogItem
 
     var body: some View {
         HStack {

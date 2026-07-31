@@ -43,11 +43,11 @@ public final class MIDIInputManager: ObservableObject {
             "KeyFlow Input" as CFString,
             ._1_0,
             &inputPort,
-            { packets, refCon, _ in
-                guard let refCon else { return }
-                let manager = Unmanaged<MIDIInputManager>.fromOpaque(refCon).takeUnretainedValue()
+            { eventList, srcConnRefCon in
+                guard let srcConnRefCon else { return }
+                let manager = Unmanaged<MIDIInputManager>.fromOpaque(srcConnRefCon).takeUnretainedValue()
                 Task { @MainActor in
-                    manager.handleMIDIPackets(packets)
+                    manager.handleMIDIEventList(eventList)
                 }
             }
         ) == noErr else {
@@ -55,7 +55,7 @@ public final class MIDIInputManager: ObservableObject {
             return
         }
 
-        connectAllSources()
+        connectAllSources(refCon: refCon)
         state = .connected
         #else
         state = .unavailable
@@ -72,20 +72,20 @@ public final class MIDIInputManager: ObservableObject {
             MIDIClientDispose(client)
             client = 0
         }
+        deferredNoteOffs = []
         #endif
         activeNotes = []
         sustainPedalDown = false
-        deferredNoteOffs = []
         state = .disconnected
         connectedDeviceName = nil
     }
 
     #if canImport(CoreMIDI)
-    private func connectAllSources() {
+    private func connectAllSources(refCon: UnsafeMutableRawPointer) {
         let sourceCount = MIDIGetNumberOfSources()
         for i in 0..<sourceCount {
             let source = MIDIGetSource(i)
-            MIDIPortConnectSource(inputPort, source, nil)
+            MIDIPortConnectSource(inputPort, source, refCon)
             if let name = getDeviceName(source) {
                 connectedDeviceName = name
             }
@@ -99,14 +99,27 @@ public final class MIDIInputManager: ObservableObject {
         return param.takeRetainedValue() as String
     }
 
-    private func handleMIDIPackets(_ packetList: UnsafePointer<MIDIPacketList>) {
+    private func handleMIDIEventList(_ eventList: UnsafePointer<MIDIEventList>) {
         let timestamp = CFAbsoluteTimeGetCurrent()
-        var packet = packetList.pointee.packet
+        var packet = eventList.pointee.packet
 
-        for _ in 0..<packetList.pointee.numPackets {
-            let bytes = Mirror(reflecting: packet.data).children.map { $0.value as? UInt8 ?? 0 }
-            parseMIDIMessage(bytes: bytes, timestamp: timestamp)
-            packet = MIDIPacketNext(&packet).pointee
+        for _ in 0..<eventList.pointee.numPackets {
+            let wordCount = Int(packet.wordCount)
+            withUnsafePointer(to: packet.words) { wordsPtr in
+                let words = UnsafeRawPointer(wordsPtr).assumingMemoryBound(to: UInt32.self)
+                for wordIndex in 0..<wordCount {
+                    let word = words[wordIndex]
+                    guard word != 0 else { continue }
+                    // MIDI 1.0 channel voice UMP: message type 0x2 in top nibble.
+                    let messageType = (word & 0xF000_0000) >> 28
+                    guard messageType == 0x2 else { continue }
+                    let status = UInt8((word & 0x00FF_0000) >> 16)
+                    let data1 = UInt8((word & 0x0000_FF00) >> 8)
+                    let data2 = UInt8(word & 0x0000_00FF)
+                    parseMIDIMessage(bytes: [status, data1, data2], timestamp: timestamp)
+                }
+            }
+            packet = MIDIEventPacketNext(&packet).pointee
         }
     }
 

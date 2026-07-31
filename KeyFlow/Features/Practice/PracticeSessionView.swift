@@ -9,7 +9,7 @@ struct PracticeSessionView: View {
     @Environment(\.dismiss) private var dismiss
 
     let score: Score
-    let libraryItem: LibraryItem?
+    let libraryItem: CatalogItem?
 
     @State private var config = PracticeConfig()
     @State private var pressedNotes: Set<Int> = []

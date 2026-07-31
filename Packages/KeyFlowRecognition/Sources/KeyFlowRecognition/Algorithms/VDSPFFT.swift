@@ -61,10 +61,15 @@ public final class VDSPFFT: @unchecked Sendable {
         realp.withUnsafeMutableBufferPointer { realBP in
             imagp.withUnsafeMutableBufferPointer { imagBP in
                 var splitComplex = DSPSplitComplex(realp: realBP.baseAddress!, imagp: imagBP.baseAddress!)
+                // Pack real samples into split-complex form, then run a complex FFT.
+                let complexCount = fftSize / 2
                 input.withUnsafeMutableBufferPointer { inputBP in
-                    fft.forward(input: inputBP.baseAddress!, output: &splitComplex)
+                    inputBP.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: complexCount) { complexPtr in
+                        vDSP_ctoz(complexPtr, 2, &splitComplex, 1, vDSP_Length(complexCount))
+                    }
                 }
-                vDSP.zvmags(splitComplex, 1, &magnitudes, 1, vDSP_Length(binCount))
+                fft.forward(input: splitComplex, output: &splitComplex)
+                vDSP.absolute(splitComplex, result: &magnitudes)
             }
         }
         #else

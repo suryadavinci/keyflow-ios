@@ -1,5 +1,6 @@
 import Foundation
 import KeyFlowMusic
+import KeyFlowRecognition
 
 /// Adaptive practice recommendations based on performance history.
 public struct AdaptivePracticeEngine: Sendable {

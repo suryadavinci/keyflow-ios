@@ -5,7 +5,7 @@ import KeyFlowDesign
 struct HomeView: View {
     @EnvironmentObject var appState: AppState
     @State private var showPractice = false
-    @State private var selectedItem: LibraryItem?
+    @State private var selectedItem: CatalogItem?
 
     private let factory = LessonContentFactory()
     private let library = SongLibrary.shared
@@ -70,7 +70,7 @@ struct HomeView: View {
 }
 
 struct LessonCard: View {
-    let item: LibraryItem
+    let item: CatalogItem
     let action: () -> Void
 
     var body: some View {
