@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
+#if canImport(UIKit)
+import UIKit
+#endif
 import KeyFlowRecognition
 import KeyFlowLessons
-import KeyFlowMusic
-import KeyFlowStorage
 import KeyFlowDesign
+import KeyFlowStorage
 
 @main
 struct KeyFlowApp: App {
@@ -23,12 +25,59 @@ struct KeyFlowApp: App {
 final class AppState: ObservableObject {
     @Published var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
     @Published var selectedProfileId: UUID?
+    @Published var pressedNotes: Set<Int> = []
+    @Published var showMicPermissionAlert = false
+    @Published var userDisabledListening = false
+
     let recognition = RecognitionCoordinator()
     let lessonEngine = LessonEngine()
+
+    /// Active practice session routes note events here without stopping the mic.
+    var practiceNoteHandler: ((NoteEvent) -> Void)?
+
+    init() {
+        recognition.onNoteEvent = { [weak self] event in
+            self?.handleNoteEvent(event)
+        }
+    }
 
     func completeOnboarding() {
         hasCompletedOnboarding = true
         UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+        Task { await ensureListening() }
+    }
+
+    func ensureListening() async {
+        guard hasCompletedOnboarding, !userDisabledListening else { return }
+        if !recognition.isListening {
+            let ok = await recognition.startListening()
+            if !ok, recognition.lastError == .microphonePermissionDenied {
+                showMicPermissionAlert = true
+            }
+        }
+    }
+
+    func userStopListening() {
+        userDisabledListening = true
+        recognition.stopListening()
+    }
+
+    func userStartListening() async {
+        userDisabledListening = false
+        await ensureListening()
+    }
+
+    private func handleNoteEvent(_ event: NoteEvent) {
+        if event.phase == .attack {
+            pressedNotes.insert(event.pitch)
+        } else if event.phase == .release {
+            pressedNotes.remove(event.pitch)
+        }
+        practiceNoteHandler?(event)
+    }
+
+    func handleScreenPianoNote(_ event: NoteEvent) {
+        handleNoteEvent(event)
     }
 }
 
@@ -49,6 +98,8 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
+    @EnvironmentObject var appState: AppState
+
     var body: some View {
         TabView {
             HomeView()
@@ -59,6 +110,20 @@ struct MainTabView: View {
                 .tabItem { Label("Practice", systemImage: "pianokeys") }
             ProfileView()
                 .tabItem { Label("Profile", systemImage: "person.circle") }
+        }
+        .environmentObject(appState)
+        .task { await appState.ensureListening() }
+        .alert("Microphone Access Needed", isPresented: $appState.showMicPermissionAlert) {
+            Button("Open Settings") {
+                #if os(iOS)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+                #endif
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("KeyFlow needs microphone access to hear your piano. You can enable it in Settings.")
         }
     }
 }

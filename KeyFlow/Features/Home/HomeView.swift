@@ -1,10 +1,10 @@
 import SwiftUI
 import KeyFlowLessons
 import KeyFlowDesign
+import KeyFlowRecognition
 
 struct HomeView: View {
     @EnvironmentObject var appState: AppState
-    @State private var showPractice = false
     @State private var selectedItem: CatalogItem?
 
     private let factory = LessonContentFactory()
@@ -15,6 +15,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
+                    InputModeBar(recognition: appState.recognition)
                     continueLearning
                     recommendedLessons
                 }
@@ -34,11 +35,9 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Ready to play?")
                 .font(KeyFlowTypography.largeTitle)
-            ListeningIndicator(
-                isListening: appState.recognition.isListening,
-                inputLevel: appState.recognition.audioEngineRef.inputLevel,
-                source: appState.recognition.activeSource?.rawValue
-            )
+            Text("Your microphone stays on while you browse lessons.")
+                .font(KeyFlowTypography.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -61,8 +60,10 @@ struct HomeView: View {
             Text("Recommended")
                 .font(KeyFlowTypography.title)
             ForEach(library.items(for: .beginner).prefix(4)) { item in
-                LessonCard(item: item) {
-                    selectedItem = item
+                LessonCard(item: item, isPlayable: factory.score(for: item) != nil) {
+                    if factory.score(for: item) != nil {
+                        selectedItem = item
+                    }
                 }
             }
         }
@@ -71,6 +72,7 @@ struct HomeView: View {
 
 struct LessonCard: View {
     let item: CatalogItem
+    var isPlayable: Bool = true
     let action: () -> Void
 
     var body: some View {
@@ -83,20 +85,25 @@ struct LessonCard: View {
                     HStack {
                         Text(item.difficulty.displayName)
                         Text("·")
-                        Text("\(item.durationSeconds / 60) min")
+                        Text("\(max(1, item.durationSeconds / 60)) min")
+                        if !isPlayable {
+                            Text("· Coming soon")
+                        }
                     }
                     .font(KeyFlowTypography.caption)
                     .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "play.circle.fill")
+                Image(systemName: isPlayable ? "play.circle.fill" : "clock")
                     .font(.title)
-                    .foregroundStyle(KeyFlowColors.primary)
+                    .foregroundStyle(isPlayable ? KeyFlowColors.primary : .secondary)
             }
             .padding()
             .background(KeyFlowColors.surface)
             .clipShape(RoundedRectangle(cornerRadius: 16))
+            .opacity(isPlayable ? 1 : 0.7)
         }
+        .disabled(!isPlayable)
         .accessibilityLabel("\(item.title), \(item.difficulty.displayName)")
     }
 }

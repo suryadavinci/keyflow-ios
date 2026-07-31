@@ -160,16 +160,21 @@ public struct PianoKeyboardView: View {
     public let highlightedNotes: Set<Int>
     public let pressedNotes: Set<Int>
     public let range: ClosedRange<Int>
+    public var onKeyPress: ((Int, Bool) -> Void)?
 
     public init(
         highlightedNotes: Set<Int> = [],
         pressedNotes: Set<Int> = [],
-        range: ClosedRange<Int> = 48...72
+        range: ClosedRange<Int> = 48...72,
+        onKeyPress: ((Int, Bool) -> Void)? = nil
     ) {
         self.highlightedNotes = highlightedNotes
         self.pressedNotes = pressedNotes
         self.range = range
+        self.onKeyPress = onKeyPress
     }
+
+    @State private var keysHeld: Set<Int> = []
 
     public var body: some View {
         GeometryReader { geo in
@@ -181,12 +186,16 @@ public struct PianoKeyboardView: View {
                     ForEach(whiteKeys, id: \.self) { pitch in
                         KeyView(pitch: pitch, isBlack: false, isHighlighted: highlightedNotes.contains(pitch), isPressed: pressedNotes.contains(pitch))
                             .frame(width: keyWidth)
+                            .contentShape(Rectangle())
+                            .gesture(keyGesture(for: pitch))
                     }
                 }
                 ForEach(blackKeys(), id: \.pitch) { key in
                     KeyView(pitch: key.pitch, isBlack: true, isHighlighted: highlightedNotes.contains(key.pitch), isPressed: pressedNotes.contains(key.pitch))
                         .frame(width: keyWidth * 0.6)
                         .offset(x: key.offset)
+                        .contentShape(Rectangle())
+                        .gesture(keyGesture(for: key.pitch))
                 }
             }
         }
@@ -218,6 +227,24 @@ public struct PianoKeyboardView: View {
             }
         }
         return result
+    }
+
+    private func keyGesture(for pitch: Int) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard onKeyPress != nil else { return }
+                if !keysHeld.contains(pitch) {
+                    keysHeld.insert(pitch)
+                    onKeyPress?(pitch, true)
+                }
+            }
+            .onEnded { _ in
+                guard onKeyPress != nil else { return }
+                if keysHeld.contains(pitch) {
+                    keysHeld.remove(pitch)
+                    onKeyPress?(pitch, false)
+                }
+            }
     }
 }
 

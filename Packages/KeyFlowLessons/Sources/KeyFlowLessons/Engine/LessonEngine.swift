@@ -146,8 +146,69 @@ public final class LessonEngine: ObservableObject {
         state = .idle
         playheadTime = 0
         recentMetronomeClicks = []
+        noteFeedback = [:]
+        accuracy = 0
+        streak = 0
         onStateChange?(.idle)
     }
+
+    public func replay() {
+        guard let score else { return }
+        let cfg = config
+        stop()
+        load(score: score, config: cfg)
+        start()
+    }
+
+    public func applyConfig(_ newConfig: PracticeConfig) {
+        guard let score else { return }
+        let savedTime = playheadTime
+        let savedState = state
+        let savedMatched = matchedExpected
+
+        var cfg = newConfig
+        _ = cfg.apply(to: score)
+        config = cfg
+
+        let filtered = cfg.handFilter.map { score.notes(for: $0) } ?? score.notes
+        scoreNotes = filtered
+        expectedNotes = filtered.map { note in
+            ExpectedNote(
+                pitch: note.pitch,
+                startTime: note.startTime(tempo: cfg.effectiveTempo),
+                duration: note.duration(tempo: cfg.effectiveTempo),
+                hand: note.hand
+            )
+        }
+
+        if savedState == .idle || savedState == .finished {
+            noteFeedback = Dictionary(uniqueKeysWithValues: filtered.map { ($0.id, NoteFeedback.pending) })
+            matchedExpected = []
+        } else {
+            matchedExpected = savedMatched
+        }
+
+        if savedState == .playing {
+            playbackEpoch = CFAbsoluteTimeGetCurrent() - savedTime
+            playheadTime = savedTime
+            if displayLink == nil { startTimer() }
+        }
+    }
+
+    public func togglePlayback() {
+        switch state {
+        case .playing:
+            pause()
+        case .paused, .waitingForNote:
+            resume()
+        case .idle, .finished:
+            replay()
+        case .countdown:
+            break
+        }
+    }
+
+    public var isPlaying: Bool { state == .playing }
 
     public func processNote(_ event: NoteEvent) {
         guard state == .playing || state == .waitingForNote else { return }

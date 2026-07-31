@@ -19,11 +19,20 @@ public final class MIDIInputManager: ObservableObject {
 
     public var onNoteEvent: ((NoteEvent) -> Void)?
 
+    public var hasConnectedSource: Bool {
+        #if canImport(CoreMIDI)
+        return connectedSourceCount > 0
+        #else
+        return false
+        #endif
+    }
+
     #if canImport(CoreMIDI)
     private var client = MIDIClientRef()
     private var inputPort = MIDIPortRef()
     private var sustainPedalDownInternal = false
     private var deferredNoteOffs: Set<Int> = []
+    private var connectedSourceCount = 0
     #endif
 
     private var noteStartTimes: [Int: TimeInterval] = [:]
@@ -56,7 +65,7 @@ public final class MIDIInputManager: ObservableObject {
         }
 
         connectAllSources(refCon: refCon)
-        state = .connected
+        state = connectedSourceCount > 0 ? .connected : .disconnected
         #else
         state = .unavailable
         #endif
@@ -82,12 +91,16 @@ public final class MIDIInputManager: ObservableObject {
 
     #if canImport(CoreMIDI)
     private func connectAllSources(refCon: UnsafeMutableRawPointer) {
+        connectedSourceCount = 0
         let sourceCount = MIDIGetNumberOfSources()
         for i in 0..<sourceCount {
             let source = MIDIGetSource(i)
-            MIDIPortConnectSource(inputPort, source, refCon)
-            if let name = getDeviceName(source) {
-                connectedDeviceName = name
+            let status = MIDIPortConnectSource(inputPort, source, refCon)
+            if status == noErr {
+                connectedSourceCount += 1
+                if let name = getDeviceName(source) {
+                    connectedDeviceName = name
+                }
             }
         }
     }

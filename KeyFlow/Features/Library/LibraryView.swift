@@ -3,12 +3,13 @@ import SwiftData
 import KeyFlowLessons
 import KeyFlowDesign
 import KeyFlowStorage
+import KeyFlowRecognition
 
 struct LibraryView: View {
+    @EnvironmentObject var appState: AppState
     @State private var selectedCategory: ContentCategory = .lesson
     @State private var selectedDifficulty: Difficulty?
     @State private var selectedItem: CatalogItem?
-    @State private var isLoading = true
 
     private let library = SongLibrary.shared
     private let factory = LessonContentFactory()
@@ -16,36 +17,29 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                InputModeBar(recognition: appState.recognition, compact: true)
+                    .padding()
                 categoryPicker
                 difficultyFilter
-                if isLoading {
-                    LibrarySkeletonList()
-                } else {
-                    List(filteredItems) { item in
-                        Button {
-                            selectedItem = item
-                        } label: {
-                            LibraryRow(item: item)
-                        }
+                List(filteredItems) { item in
+                    let playable = factory.score(for: item) != nil
+                    Button {
+                        guard playable else { return }
+                        selectedItem = item
+                    } label: {
+                        LibraryRow(item: item, isPlayable: playable)
                     }
+                    .disabled(!playable)
                 }
             }
             .navigationTitle("Library")
-            .task { await loadLibrary() }
             .fullScreenCover(item: $selectedItem) { item in
                 if let score = factory.score(for: item) {
                     PracticeSessionView(score: score, libraryItem: item)
-                } else {
-                    Text("Coming soon")
-                        .font(KeyFlowTypography.title)
+                        .environmentObject(appState)
                 }
             }
         }
-    }
-
-    private func loadLibrary() async {
-        try? await Task.sleep(for: .milliseconds(350))
-        isLoading = false
     }
 
     private var categoryPicker: some View {
@@ -85,6 +79,7 @@ struct LibraryView: View {
 
 struct LibraryRow: View {
     let item: CatalogItem
+    var isPlayable: Bool = true
 
     var body: some View {
         HStack {
@@ -96,6 +91,9 @@ struct LibraryRow: View {
                     if let artist = item.artist {
                         Text("· \(artist)")
                     }
+                    if !isPlayable {
+                        Text("· Coming soon")
+                    }
                 }
                 .font(KeyFlowTypography.caption)
                 .foregroundStyle(.secondary)
@@ -105,10 +103,15 @@ struct LibraryRow: View {
                 Image(systemName: "star.fill")
                     .foregroundStyle(.yellow)
             }
+            if isPlayable {
+                Image(systemName: "play.circle.fill")
+                    .foregroundStyle(KeyFlowColors.primary)
+            }
             Text(formatDuration(item.durationSeconds))
                 .font(KeyFlowTypography.caption)
                 .foregroundStyle(.secondary)
         }
+        .opacity(isPlayable ? 1 : 0.65)
         .accessibilityElement(children: .combine)
     }
 
@@ -136,25 +139,57 @@ struct FilterChip: View {
 }
 
 struct PracticeView: View {
+    @EnvironmentObject var appState: AppState
+
     var body: some View {
         NavigationStack {
-            ContentUnavailableView(
-                "Free Practice",
-                systemImage: "pianokeys",
-                description: Text("Choose a song from the library or continue a lesson from the home screen.")
-            )
-            .navigationTitle("Practice")
+            VStack(spacing: 20) {
+                InputModeBar(recognition: appState.recognition, compact: true)
+                    .padding(.horizontal)
+
+                PianoKeyboardView(
+                    highlightedNotes: [],
+                    pressedNotes: appState.pressedNotes,
+                    onKeyPress: { pitch, isDown in
+                        let event = NoteEvent(
+                            pitch: pitch,
+                            velocity: isDown ? 0.85 : 0,
+                            timestamp: CFAbsoluteTimeGetCurrent(),
+                            phase: isDown ? .attack : .release,
+                            source: .midi,
+                            confidence: 1.0
+                        )
+                        appState.handleScreenPianoNote(event)
+                    }
+                )
+                .padding(.horizontal)
+
+                Text("Play freely — the microphone keeps listening in the background.")
+                    .font(KeyFlowTypography.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+
+                Spacer()
+            }
+            .padding(.top)
+            .navigationTitle("Free Practice")
         }
     }
 }
 
 struct ProfileView: View {
+    @EnvironmentObject var appState: AppState
     @Environment(\.modelContext) private var context
     @Query private var profiles: [UserProfile]
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Input") {
+                    InputModeBar(recognition: appState.recognition, compact: true)
+                }
+
                 Section("Family Profiles") {
                     if profiles.isEmpty {
                         Button("Create Profile") {
@@ -179,9 +214,23 @@ struct ProfileView: View {
                 }
 
                 Section("Settings") {
-                    Label("Offline Mode", systemImage: "arrow.down.circle")
-                    Label("Accessibility", systemImage: "accessibility")
-                    Label("About KeyFlow", systemImage: "info.circle")
+                    Toggle("Keep microphone listening", isOn: Binding(
+                        get: { appState.recognition.isListening && !appState.userDisabledListening },
+                        set: { enabled in
+                            Task {
+                                if enabled {
+                                    await appState.userStartListening()
+                                } else {
+                                    appState.userStopListening()
+                                }
+                            }
+                        }
+                    ))
+
+                    Button("Reset onboarding") {
+                        appState.hasCompletedOnboarding = false
+                        UserDefaults.standard.set(false, forKey: "hasCompletedOnboarding")
+                    }
                 }
             }
             .navigationTitle("Profile")

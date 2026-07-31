@@ -165,14 +165,16 @@ final class RecognitionBenchmarkTests: XCTestCase {
 final class AnalysisRingBufferTests: XCTestCase {
     func testAccumulatesFullWindow() {
         var buffer = AnalysisRingBuffer(windowSize: 8, hopSize: 2)
-        XCTAssertNil(buffer.append([1, 2, 3]))
-        XCTAssertNil(buffer.append([4, 5]))
-        let window = buffer.append([6, 7, 8, 9])
+        buffer.reset(prefill: false)
+        XCTAssertNil(buffer.append([1, 2]))
+        XCTAssertNil(buffer.append([3, 4]))
+        let window = buffer.append([5, 6, 7, 8])
         XCTAssertEqual(window?.count, 8)
     }
 
     func testSlidesWindowOnSubsequentHops() {
         var buffer = AnalysisRingBuffer(windowSize: 4, hopSize: 2)
+        buffer.reset(prefill: false)
         _ = buffer.append([1, 2, 3, 4])
         let second = buffer.append([5, 6])
         XCTAssertEqual(second, [3, 4, 5, 6])

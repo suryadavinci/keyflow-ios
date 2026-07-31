@@ -26,6 +26,7 @@ public final class AudioRecognitionEngine: ObservableObject {
     private var sampleRate: Double = 44100
     private let bufferSize: Int = 512
     private let processingQueue = DispatchQueue(label: "com.keyflow.audio.recognition", qos: .userInteractive)
+    private var pendingWork = false
 
     public init() {
         recognizer = PolyphonicRecognizer(sampleRate: sampleRate, bufferSize: bufferSize)
@@ -40,7 +41,7 @@ public final class AudioRecognitionEngine: ObservableObject {
         #if canImport(AVFoundation)
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+        try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         try session.setPreferredSampleRate(sampleRate)
         try session.setPreferredIOBufferDuration(Double(bufferSize) / sampleRate)
         try session.setActive(true)
@@ -50,18 +51,18 @@ public final class AudioRecognitionEngine: ObservableObject {
             break
         case .denied:
             state = .permissionDenied
-            return
+            throw AudioEngineError.permissionDenied
         case .undetermined:
             let granted = await withCheckedContinuation { continuation in
                 session.requestRecordPermission { continuation.resume(returning: $0) }
             }
             guard granted else {
                 state = .permissionDenied
-                return
+                throw AudioEngineError.permissionDenied
             }
         @unknown default:
             state = .permissionDenied
-            return
+            throw AudioEngineError.permissionDenied
         }
         #endif
 
@@ -69,27 +70,32 @@ public final class AudioRecognitionEngine: ObservableObject {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         sampleRate = format.sampleRate
+        recognizer.reconfigure(sampleRate: sampleRate)
         recognizer.reset()
 
         input.installTap(onBus: 0, bufferSize: AVAudioFrameCount(bufferSize), format: format) { [weak self] buffer, _ in
             guard let self else { return }
             guard let channelData = buffer.floatChannelData?[0] else { return }
             let frameCount = Int(buffer.frameLength)
-
-            // Copy samples on audio thread; process on dedicated queue
             let samples = Array(UnsafeBufferPointer(start: channelData, count: frameCount))
             let rms = sqrt(samples.reduce(0) { $0 + $1 * $1 } / Float(frameCount))
 
             Task { @MainActor in
-                self.inputLevel = min(1, rms * 10)
+                self.inputLevel = min(1, rms * 12)
             }
 
-            self.processingQueue.async {
+            // Drop frame if previous work still running — always process freshest audio.
+            guard !self.pendingWork else { return }
+            self.pendingWork = true
+
+            self.processingQueue.async { [weak self] in
+                guard let self else { return }
                 let start = CFAbsoluteTimeGetCurrent()
                 self.recognizer.process(samples: samples)
                 let latency = (CFAbsoluteTimeGetCurrent() - start) * 1000
                 Task { @MainActor in
                     self.lastLatencyMs = latency
+                    self.pendingWork = false
                 }
             }
         }
@@ -113,6 +119,7 @@ public final class AudioRecognitionEngine: ObservableObject {
         recognizer.reset()
         state = .idle
         inputLevel = 0
+        pendingWork = false
     }
 }
 

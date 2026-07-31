@@ -4,13 +4,15 @@ import SwiftUI
 public struct CelebrationOverlay: View {
     public let accuracy: Double
     public let onDismiss: () -> Void
+    public var onPlayAgain: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showContent = false
 
-    public init(accuracy: Double, onDismiss: @escaping () -> Void) {
+    public init(accuracy: Double, onDismiss: @escaping () -> Void, onPlayAgain: (() -> Void)? = nil) {
         self.accuracy = accuracy
         self.onDismiss = onDismiss
+        self.onPlayAgain = onPlayAgain
     }
 
     public var body: some View {
@@ -48,6 +50,11 @@ public struct CelebrationOverlay: View {
 
                 KeyFlowButton("Done", icon: "checkmark", action: onDismiss)
                     .padding(.horizontal, 32)
+
+                if let onPlayAgain {
+                    KeyFlowButton("Play Again", icon: "arrow.counterclockwise", style: .secondary, action: onPlayAgain)
+                        .padding(.horizontal, 32)
+                }
             }
             .padding(32)
             .background(.regularMaterial)

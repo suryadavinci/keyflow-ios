@@ -1,23 +1,33 @@
 import Foundation
 
-/// Adaptive noise gate for microphone piano input.
-/// Tracks a running noise floor and opens only when RMS exceeds a dynamic threshold.
+/// Adaptive noise gate with hysteresis for microphone piano input.
 public struct NoiseGate: Sendable {
     public var noiseFloor: Float
     public var adaptationRate: Float
-    public var thresholdMultiplier: Float
+    public var openMultiplier: Float
+    public var closeMultiplier: Float
     public var minimumThreshold: Float
+    private var isOpen = false
+    private var holdSamplesRemaining: Int
+    private let holdSamples: Int
 
     public init(
-        noiseFloor: Float = 0.0004,
-        adaptationRate: Float = 0.02,
-        thresholdMultiplier: Float = 3.5,
-        minimumThreshold: Float = 0.001
+        noiseFloor: Float = 0.00015,
+        adaptationRate: Float = 0.015,
+        openMultiplier: Float = 2.5,
+        closeMultiplier: Float = 1.6,
+        minimumThreshold: Float = 0.00025,
+        holdDurationMs: Double = 80,
+        sampleRate: Double = 44100,
+        hopSize: Int = 512
     ) {
         self.noiseFloor = noiseFloor
         self.adaptationRate = adaptationRate
-        self.thresholdMultiplier = thresholdMultiplier
+        self.openMultiplier = openMultiplier
+        self.closeMultiplier = closeMultiplier
         self.minimumThreshold = minimumThreshold
+        self.holdSamples = Int(sampleRate * holdDurationMs / 1000.0 / Double(hopSize))
+        self.holdSamplesRemaining = 0
     }
 
     public struct Result: Sendable {
@@ -28,21 +38,33 @@ public struct NoiseGate: Sendable {
 
     public mutating func process(samples: [Float]) -> Result {
         let rms = Self.rms(of: samples)
-        let threshold = max(minimumThreshold, noiseFloor * thresholdMultiplier)
-        let isOpen = rms > threshold
+        let openThreshold = max(minimumThreshold, noiseFloor * openMultiplier)
+        let closeThreshold = max(minimumThreshold * 0.6, noiseFloor * closeMultiplier)
+
+        if isOpen {
+            if rms < closeThreshold && holdSamplesRemaining <= 0 {
+                isOpen = false
+            } else if rms >= closeThreshold {
+                holdSamplesRemaining = holdSamples
+            } else if holdSamplesRemaining > 0 {
+                holdSamplesRemaining -= 1
+            }
+        } else if rms > openThreshold {
+            isOpen = true
+            holdSamplesRemaining = holdSamples
+        }
 
         if !isOpen {
             noiseFloor = noiseFloor * (1 - adaptationRate) + rms * adaptationRate
-        } else if rms < threshold * 2 {
-            // Slowly raise floor during quiet playing to reject bleed between notes.
-            noiseFloor = min(noiseFloor * 1.001, rms * 0.5)
         }
 
-        return Result(isOpen: isOpen, rms: rms, threshold: threshold)
+        return Result(isOpen: isOpen, rms: rms, threshold: openThreshold)
     }
 
     public mutating func reset() {
-        noiseFloor = 0.0004
+        noiseFloor = 0.00015
+        isOpen = false
+        holdSamplesRemaining = 0
     }
 
     public static func rms(of samples: [Float]) -> Float {

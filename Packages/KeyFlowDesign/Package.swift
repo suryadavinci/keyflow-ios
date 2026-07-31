@@ -8,10 +8,11 @@ let package = Package(
         .library(name: "KeyFlowDesign", targets: ["KeyFlowDesign"]),
     ],
     dependencies: [
+        .package(path: "../KeyFlowRecognition"),
         .package(path: "../KeyFlowLessons"),
         .package(path: "../KeyFlowMusic"),
     ],
     targets: [
-        .target(name: "KeyFlowDesign", dependencies: ["KeyFlowLessons", "KeyFlowMusic"]),
+        .target(name: "KeyFlowDesign", dependencies: ["KeyFlowRecognition", "KeyFlowLessons", "KeyFlowMusic"]),
     ]
 )

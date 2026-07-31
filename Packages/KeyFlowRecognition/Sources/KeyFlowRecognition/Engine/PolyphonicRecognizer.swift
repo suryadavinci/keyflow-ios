@@ -2,14 +2,14 @@ import Foundation
 
 /// Polyphonic piano note recognition from audio buffers.
 public final class PolyphonicRecognizer: @unchecked Sendable {
-    public let sampleRate: Double
+    public private(set) var sampleRate: Double
     public let bufferSize: Int
     public let analysisWindowSize: Int
 
-    private let yinDetector: YINPitchDetector
+    private var yinDetector: YINPitchDetector
     private var onsetDetector: OnsetDetector
     private let noteTracker: NoteTracker
-    private let harmonicAnalyzer: HarmonicAnalyzer
+    private var harmonicAnalyzer: HarmonicAnalyzer
     private var noiseGate: NoiseGate
     private var ringBuffer: AnalysisRingBuffer
 
@@ -21,17 +21,31 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
     public init(
         sampleRate: Double = 44100,
         bufferSize: Int = 512,
-        analysisWindowSize: Int = 4096
+        analysisWindowSize: Int = 2048
     ) {
         self.sampleRate = sampleRate
         self.bufferSize = bufferSize
         self.analysisWindowSize = analysisWindowSize
         self.yinDetector = YINPitchDetector(sampleRate: sampleRate)
-        self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: 2048, hopSize: bufferSize)
+        self.onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: analysisWindowSize, hopSize: bufferSize)
         self.noteTracker = NoteTracker(sampleRate: sampleRate)
         self.harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
-        self.noiseGate = NoiseGate()
+        self.noiseGate = NoiseGate(sampleRate: sampleRate, hopSize: bufferSize)
         self.ringBuffer = AnalysisRingBuffer(windowSize: analysisWindowSize, hopSize: bufferSize)
+    }
+
+    public func reconfigure(sampleRate: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard abs(self.sampleRate - sampleRate) > 1 else { return }
+        self.sampleRate = sampleRate
+        yinDetector = YINPitchDetector(sampleRate: sampleRate)
+        onsetDetector = OnsetDetector(sampleRate: sampleRate, fftSize: 2048, hopSize: bufferSize)
+        harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
+        noiseGate = NoiseGate(sampleRate: sampleRate, hopSize: bufferSize)
+        ringBuffer.reset(prefill: true)
+        noteTracker.reset()
+        sampleTime = 0
     }
 
     public func reset() {
@@ -41,7 +55,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         onsetDetector.reset()
         noteTracker.reset()
         noiseGate.reset()
-        ringBuffer.reset()
+        ringBuffer.reset(prefill: true)
     }
 
     /// Process an audio buffer and emit note events via callback.
@@ -52,40 +66,44 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         let timestamp = sampleTime
         sampleTime += Double(samples.count) / sampleRate
 
-        // Adaptive noise gate on hop-sized buffer
+        // Always advance ring buffer so warm-up completes even during quiet periods.
+        guard let window = ringBuffer.append(samples) else { return }
+
         let gate = noiseGate.process(samples: samples)
-        guard gate.isOpen else {
+        let rms = gate.rms
+
+        // Use full analysis window for onset (not zero-padded hop).
+        let onset = onsetDetector.process(samples: window, timestamp: timestamp)
+
+        // Always analyze — gate only controls new-note admission sensitivity.
+        let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 6)
+        let yinResult = yinDetector.detect(in: window)
+
+        var detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)] = []
+        for peak in peaks {
+            let minConfidence: Float = gate.isOpen ? 0.2 : 0.45
+            if peak.confidence >= minConfidence {
+                detectedPitches.append((peak.pitch, peak.confidence, peak.velocity))
+            }
+        }
+
+        if let yin = yinResult {
+            let pitch = NoteEvent.pitch(from: yin.frequency)
+            let minYinConfidence: Float = gate.isOpen ? 0.25 : 0.5
+            if yin.confidence >= minYinConfidence,
+               !detectedPitches.contains(where: { abs($0.pitch - pitch) <= 1 }) {
+                detectedPitches.append((pitch, yin.confidence, min(1, rms * 12)))
+            }
+        }
+
+        if !gate.isOpen && detectedPitches.isEmpty && !onset.isOnset {
             let releases = noteTracker.processSilence(timestamp: timestamp)
             releases.forEach { onNoteEvent?($0) }
             return
         }
 
-        guard let window = ringBuffer.append(samples) else { return }
-
-        let rms = gate.rms
-        let onset = onsetDetector.process(samples: window, timestamp: timestamp)
-
-        // Full-window analysis for polyphonic pitch and YIN bass coverage
-        let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 6)
-        let yinResult = yinDetector.detect(in: window)
-
-        // Merge YIN fundamental with harmonic peaks
-        var detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)] = []
-
-        for peak in peaks {
-            detectedPitches.append((peak.pitch, peak.confidence, peak.velocity))
-        }
-
-        if let yin = yinResult {
-            let pitch = NoteEvent.pitch(from: yin.frequency)
-            if !detectedPitches.contains(where: { $0.pitch == pitch }) {
-                detectedPitches.append((pitch, yin.confidence, rms * 10))
-            }
-        }
-
-        // Normalize velocity
         for i in 0..<detectedPitches.count {
-            detectedPitches[i].velocity = min(1, detectedPitches[i].velocity)
+            detectedPitches[i].velocity = min(1, max(detectedPitches[i].velocity, rms * 8))
         }
 
         let events = noteTracker.update(
@@ -140,9 +158,9 @@ public final class NoteTracker: @unchecked Sendable {
 
     public init(
         sampleRate: Double,
-        releaseTimeout: TimeInterval = 0.15,
-        sustainTimeout: TimeInterval = 2.0,
-        attackMinDuration: TimeInterval = 0.012,
+        releaseTimeout: TimeInterval = 0.22,
+        sustainTimeout: TimeInterval = 4.0,
+        attackMinDuration: TimeInterval = 0.010,
         sustainEnergyDecayRatio: Float = 0.35
     ) {
         self.sampleRate = sampleRate
@@ -188,7 +206,7 @@ public final class NoteTracker: @unchecked Sendable {
                     events.append(makeEvent(note: note, phase: .sustain))
                 }
                 activeNotes[detection.pitch] = note
-            } else if isOnset || detection.confidence > 0.5 {
+            } else if isOnset || detection.confidence > 0.28 {
                 let note = ActiveNote(
                     pitch: detection.pitch,
                     velocity: detection.velocity,
@@ -208,7 +226,6 @@ public final class NoteTracker: @unchecked Sendable {
         return events
     }
 
-    /// Microphone sustain heuristic: harmonic confidence persists while RMS decays from the attack peak.
     private func shouldEnterSustain(
         note: ActiveNote,
         detection: (pitch: Int, confidence: Float, velocity: Float),
@@ -220,7 +237,7 @@ public final class NoteTracker: @unchecked Sendable {
 
         let energyDecayed = note.peakEnergy > 0
             && overallEnergy <= note.peakEnergy * (1 - sustainEnergyDecayRatio)
-        let harmonicStable = detection.confidence >= note.confidence * 0.65
+        let harmonicStable = detection.confidence >= note.confidence * 0.55
         let framesStable = note.sustainFrames >= 1
 
         return harmonicStable && (energyDecayed || framesStable)
@@ -243,7 +260,6 @@ public final class NoteTracker: @unchecked Sendable {
             activeNotes.removeValue(forKey: pitch)
         }
 
-        // Force release very old notes
         for (pitch, note) in activeNotes where timestamp - note.startTime > sustainTimeout {
             events.append(makeEvent(note: note, phase: .release))
             activeNotes.removeValue(forKey: pitch)
