@@ -121,8 +121,8 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             let ranked = detectedPitches.sorted { $0.1 > $1.1 }
             let peakConfidence = ranked[0].1
             detectedPitches = ranked
-                .prefix(4)
-                .filter { $0.1 >= max(peakConfidence * 0.55, 0.35) }
+                .prefix(3)
+                .filter { $0.1 >= max(peakConfidence * 0.6, 0.4) }
             if stabilizerOnset { isOnset = true }
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
