@@ -1,24 +1,25 @@
+import CoreFoundation
 import XCTest
 @testable import KeyFlowLessons
 @testable import KeyFlowMusic
 @testable import KeyFlowRecognition
 
 final class LessonEngineTests: XCTestCase {
-    @MainActor
-    func testLoadScore() {
-        let engine = LessonEngine()
+    func testLoadScore() async {
+        let engine = await LessonEngine()
         let score = LessonContentFactory().makeMiddleCDiscovery()
-        engine.load(score: score)
-        XCTAssertEqual(engine.score?.title, "Middle C Discovery")
-        XCTAssertEqual(engine.noteFeedback.count, score.notes.count)
+        await engine.load(score: score)
+        let loadedTitle = await engine.score?.title
+        let feedbackCount = await engine.noteFeedback.count
+        XCTAssertEqual(loadedTitle, "Middle C Discovery")
+        XCTAssertEqual(feedbackCount, score.notes.count)
     }
 
-    @MainActor
-    func testProcessCorrectNote() {
-        let engine = LessonEngine()
+    func testProcessCorrectNote() async {
+        let engine = await LessonEngine()
         let score = LessonContentFactory().makeMiddleCDiscovery()
-        engine.load(score: score)
-        engine.startPlaybackImmediately()
+        await engine.load(score: score)
+        await engine.startPlaybackImmediately()
 
         let event = NoteEvent(
             pitch: 60,
@@ -28,27 +29,28 @@ final class LessonEngineTests: XCTestCase {
             source: .midi,
             confidence: 1.0
         )
-        engine.processNote(event)
+        await engine.processNote(event)
 
-        let correctCount = engine.noteFeedback.values.filter { $0 == .correct || $0 == .early }.count
+        let feedback = await engine.noteFeedback
+        let correctCount = feedback.values.filter { $0 == .correct || $0 == .early }.count
         XCTAssertGreaterThanOrEqual(correctCount, 1)
     }
 
-    @MainActor
-    func testMetronomeEmitsDownbeatsInFourFour() {
+    func testMetronomeEmitsDownbeatsInFourFour() async {
         var config = PracticeConfig()
         config.metronomeEnabled = true
-        let engine = LessonEngine()
+        let engine = await LessonEngine()
         let score = LessonContentFactory().makeMiddleCDiscovery()
-        engine.load(score: score, config: config)
-        engine.startPlaybackImmediately()
+        await engine.load(score: score, config: config)
+        await engine.startPlaybackImmediately()
 
-        engine.tickForTesting(playheadTime: 0)
-        engine.tickForTesting(playheadTime: 0.75)
+        await engine.tickForTesting(playheadTime: 0)
+        await engine.tickForTesting(playheadTime: 0.75)
 
-        XCTAssertEqual(engine.recentMetronomeClicks.map(\.beatIndex), [0, 1])
-        XCTAssertEqual(engine.recentMetronomeClicks[0].accent, .downbeat)
-        XCTAssertEqual(engine.recentMetronomeClicks[1].accent, .beat)
+        let clicks = await engine.recentMetronomeClicks
+        XCTAssertEqual(clicks.map(\.beatIndex), [0, 1])
+        XCTAssertEqual(clicks[0].accent, .downbeat)
+        XCTAssertEqual(clicks[1].accent, .beat)
     }
 }
 
@@ -162,11 +164,10 @@ final class MetronomeClickGeneratorTests: XCTestCase {
         XCTAssertGreaterThan(sample.max() ?? 0, 0.01)
     }
 
-    @MainActor
-    func testSchedulerDoesNotRepeatBeats() {
-        let scheduler = MetronomeScheduler()
-        let first = scheduler.advance(playheadTime: 0.4, tempo: 120, beatsPerMeasure: 4, enabled: true)
-        let second = scheduler.advance(playheadTime: 0.9, tempo: 120, beatsPerMeasure: 4, enabled: true)
+    func testSchedulerDoesNotRepeatBeats() async {
+        let scheduler = await MetronomeScheduler()
+        let first = await scheduler.advance(playheadTime: 0.4, tempo: 120, beatsPerMeasure: 4, enabled: true)
+        let second = await scheduler.advance(playheadTime: 0.9, tempo: 120, beatsPerMeasure: 4, enabled: true)
 
         XCTAssertEqual(first.map(\.beatIndex), [0])
         XCTAssertEqual(second.map(\.beatIndex), [1])

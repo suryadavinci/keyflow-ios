@@ -86,7 +86,7 @@ func writeWAV(url: URL, samples: [Float]) throws {
 
 let outputDir = CommandLine.arguments.count > 1
     ? URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-    : URL(fileURLWithPath: "Packages/KeyFlowRecognition/Tests/Fixtures", isDirectory: true)
+    : URL(fileURLWithPath: "Packages/KeyFlowRecognition/Tests/KeyFlowRecognitionTests/Fixtures", isDirectory: true)
 
 try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
