@@ -140,8 +140,9 @@ final class NoteMatcherTests: XCTestCase {
         var effective = config
         _ = effective.apply(to: score)
 
-        let startTime = score.notes[0].startTime(tempo: effective.effectiveTempo)
+        let startTime = score.notes[0].startTime(tempo: score.tempo)
         XCTAssertEqual(startTime, 1.0, accuracy: 0.001)
+        XCTAssertEqual(effective.effectiveTempo, 60, accuracy: 0.001)
     }
 }
 

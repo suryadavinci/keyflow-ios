@@ -52,6 +52,7 @@ jobs:
 
       - name: Run recognition benchmarks
         run: |
+          set -o pipefail
           swift test --filter RecognitionBenchmarkTests 2>&1 | tee benchmark-results.txt
           echo "## Recognition Benchmark" >> $GITHUB_STEP_SUMMARY
           cat benchmark-results.txt >> $GITHUB_STEP_SUMMARY

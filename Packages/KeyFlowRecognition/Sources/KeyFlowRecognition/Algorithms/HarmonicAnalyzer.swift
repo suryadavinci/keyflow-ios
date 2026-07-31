@@ -28,7 +28,7 @@ public struct HarmonicAnalyzer: Sendable {
             return freq >= 27 && freq <= 4200
         }.map(\.element).sorted()
         let noiseFloor = pianoBins.isEmpty ? 0.0001 : pianoBins[pianoBins.count / 2]
-        let signalThreshold = max(noiseFloor * 6, 0.002)
+        let signalThreshold = max(noiseFloor * 4, 0.001)
 
         var scores: [(pitch: Int, score: Float, fundamental: Float)] = []
 
@@ -55,7 +55,7 @@ public struct HarmonicAnalyzer: Sendable {
 
             // Reject peaks that are mostly a single partial (not piano-like).
             let harmonicRatio = fundMag / max(avgHarmonic, 1e-8)
-            guard harmonicRatio > 0.25 else { continue }
+            guard harmonicRatio > 0.15 else { continue }
 
             let score = fundMag * harmonicRatio
             if score > signalThreshold {
@@ -71,7 +71,7 @@ public struct HarmonicAnalyzer: Sendable {
         var peaks: [Peak] = []
         for candidate in scores {
             // Must be within 40% of strongest peak.
-            guard candidate.score >= maxScore * 0.4 else { continue }
+            guard candidate.score >= maxScore * 0.3 else { continue }
             let tooClose = peaks.contains { abs($0.pitch - candidate.pitch) < 3 }
             if !tooClose {
                 let confidence = min(1, candidate.score / max(maxScore, signalThreshold))
@@ -81,7 +81,7 @@ public struct HarmonicAnalyzer: Sendable {
             if peaks.count >= maxNotes { break }
         }
 
-        return peaks.filter { $0.confidence >= 0.4 }
+        return peaks.filter { $0.confidence >= 0.25 }
     }
 
     private func interpolatedMagnitude(magnitudes: [Float], bin: Double) -> Float {

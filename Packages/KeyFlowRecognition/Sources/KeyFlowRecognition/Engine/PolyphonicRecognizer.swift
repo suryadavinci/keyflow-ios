@@ -116,8 +116,11 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             }
         }
 
-        // Stabilizer: only promote pitches after onset + consecutive frames.
-        if let confirmed = pitchStabilizer.process(
+        // Stabilizer: monophonic confirmation; bypass when multiple strong peaks detected.
+        let strongPeaks = detectedPitches.filter { $0.confidence >= 0.35 }
+        if strongPeaks.count >= 2 {
+            detectedPitches = strongPeaks
+        } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
             isOnset: stabilizerOnset,
             gateOpen: gateOpen
@@ -169,19 +172,27 @@ public final class NoteTracker: @unchecked Sendable {
         var lastSeen: TimeInterval
         var confidence: Float
         var phase: NotePhase
+        var peakEnergy: Float
+        var sustainFrames: Int
     }
 
     private var activeNotes: [Int: ActiveNote] = [:]
     private let releaseTimeout: TimeInterval
     private let sustainTimeout: TimeInterval
+    private let attackMinDuration: TimeInterval
+    private let sustainEnergyDecayRatio: Float
 
     public init(
         sampleRate: Double,
-        releaseTimeout: TimeInterval = 0.45,
-        sustainTimeout: TimeInterval = 6.0
+        releaseTimeout: TimeInterval = 0.15,
+        sustainTimeout: TimeInterval = 6.0,
+        attackMinDuration: TimeInterval = 0.012,
+        sustainEnergyDecayRatio: Float = 0.35
     ) {
         self.releaseTimeout = releaseTimeout
         self.sustainTimeout = sustainTimeout
+        self.attackMinDuration = attackMinDuration
+        self.sustainEnergyDecayRatio = sustainEnergyDecayRatio
     }
 
     public func reset() { activeNotes = [:] }
@@ -205,21 +216,36 @@ public final class NoteTracker: @unchecked Sendable {
 
         for detection in detectedPitches {
             let matchedPitch = matchActivePitch(detection.pitch)
-            currentPitches.insert(matchedPitch ?? detection.pitch)
+            let pitchKey = matchedPitch ?? detection.pitch
+            currentPitches.insert(pitchKey)
 
             if let existingPitch = matchedPitch, var note = activeNotes[existingPitch] {
                 note.lastSeen = timestamp
                 note.confidence = max(note.confidence, detection.confidence)
                 note.velocity = max(note.velocity, detection.velocity)
+                note.peakEnergy = max(note.peakEnergy, overallEnergy)
+                note.sustainFrames += 1
+
+                if note.phase == .attack && shouldEnterSustain(
+                    note: note,
+                    detection: detection,
+                    overallEnergy: overallEnergy,
+                    timestamp: timestamp
+                ) {
+                    note.phase = .sustain
+                    events.append(makeEvent(note: note, phase: .sustain))
+                }
                 activeNotes[existingPitch] = note
-            } else if isOnset {
+            } else if isOnset || detection.confidence > 0.5 {
                 let note = ActiveNote(
                     pitch: detection.pitch,
                     velocity: detection.velocity,
                     startTime: timestamp,
                     lastSeen: timestamp,
                     confidence: detection.confidence,
-                    phase: .attack
+                    phase: .attack,
+                    peakEnergy: overallEnergy,
+                    sustainFrames: 0
                 )
                 activeNotes[detection.pitch] = note
                 events.append(makeEvent(note: note, phase: .attack))
@@ -228,6 +254,23 @@ public final class NoteTracker: @unchecked Sendable {
 
         events += releaseStaleNotes(currentPitches: currentPitches, timestamp: timestamp)
         return events
+    }
+
+    private func shouldEnterSustain(
+        note: ActiveNote,
+        detection: (pitch: Int, confidence: Float, velocity: Float),
+        overallEnergy: Float,
+        timestamp: TimeInterval
+    ) -> Bool {
+        let attackDuration = timestamp - note.startTime
+        guard attackDuration >= attackMinDuration else { return false }
+
+        let energyDecayed = note.peakEnergy > 0
+            && overallEnergy <= note.peakEnergy * (1 - sustainEnergyDecayRatio)
+        let harmonicStable = detection.confidence >= note.confidence * 0.65
+        let framesStable = note.sustainFrames >= 1
+
+        return harmonicStable && (energyDecayed || framesStable)
     }
 
     private func matchActivePitch(_ pitch: Int) -> Int? {

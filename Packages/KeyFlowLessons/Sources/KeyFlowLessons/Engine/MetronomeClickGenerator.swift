@@ -35,7 +35,7 @@ public struct MetronomeClickGenerator: Sendable {
 
         let beatDuration = 60.0 / tempo
         let firstBeat = Int(ceil(startTime / beatDuration - 1e-9))
-        let lastBeat = Int(floor((endTime - 1e-9) / beatDuration))
+        let lastBeat = Int(floor(endTime / beatDuration + 1e-9))
         guard firstBeat <= lastBeat else { return [] }
 
         return (firstBeat...lastBeat).map { beatIndex in
