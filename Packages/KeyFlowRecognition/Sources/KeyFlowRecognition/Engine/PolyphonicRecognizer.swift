@@ -22,6 +22,9 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
 
     private var sampleTime: TimeInterval = 0
     private let lock = NSLock()
+    /// After a true onset, briefly allow new chord tones without re-triggering onset.
+    private var chordLatchUntil: TimeInterval = -1
+    private let chordLatchDuration: TimeInterval = 0.1
 
     public var onNoteEvent: ((NoteEvent) -> Void)?
 
@@ -92,6 +95,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         pitchStabilizer.reset()
         lastOnsetTime = -1
         stabilizerWindowOpenUntil = -1
+        chordLatchUntil = -1
     }
 
     public func process(samples: [Float]) {
@@ -124,6 +128,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         if isOnset {
             lastOnsetTime = timestamp
             stabilizerWindowOpenUntil = timestamp + stabilizerWindowDuration
+            chordLatchUntil = timestamp + chordLatchDuration
         }
 
         let stabilizerOnset = isOnset || timestamp < stabilizerWindowOpenUntil
@@ -172,8 +177,13 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             detectedPitches = ranked
                 .prefix(3)
                 .filter { $0.1 >= max(peakConfidence * 0.55, 0.4) }
-            // Do not force onset for every latch frame — that turns frame-to-frame
-            // partial flicker into extra note attacks and destroys chord precision.
+            // Within the post-onset latch, allow late chord tones without forcing a new onset
+            // every frame (which previously created false attacks from partial flicker).
+            if timestamp < chordLatchUntil {
+                detectedPitches = detectedPitches.map { pitch in
+                    (pitch.pitch, max(pitch.confidence, 0.51), pitch.velocity)
+                }
+            }
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
             isOnset: stabilizerOnset,
@@ -204,37 +214,42 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
     }
 
     /// Align harmonic peaks to YIN F0 when they share a pitch class but disagree on octave.
+    /// Never raise the octave solely because YIN says so — acoustic piano YIN often locks to H2.
     static func applyYINOctaveReferee(
         detections: [(pitch: Int, confidence: Float, velocity: Float)],
         yin: YINResult?
     ) -> [(pitch: Int, confidence: Float, velocity: Float)] {
         guard let yin else { return detections }
-        let yinPitch = NoteEvent.pitch(from: yin.frequency)
+        var yinPitch = NoteEvent.pitch(from: yin.frequency)
+        // Keep referee inside the supported mic range (C3+).
+        while yinPitch < 48 { yinPitch += 12 }
+        while yinPitch > 108 { yinPitch -= 12 }
         guard yin.confidence >= 0.45 else { return detections }
 
-        // Dominant / monophonic path: snap octave of best peak toward YIN.
         if detections.count == 1 {
             let peak = detections[0]
             if abs(peak.pitch - yinPitch) <= 1 {
-                return [(yinPitch, max(peak.confidence, yin.confidence), peak.velocity)]
+                return [(peak.pitch, max(peak.confidence, yin.confidence), peak.velocity)]
             }
             if Self.samePitchClass(peak.pitch, yinPitch) {
                 let aligned = Self.nearestOctave(of: peak.pitch, to: yinPitch)
-                let boosted = max(peak.confidence, yin.confidence * 0.95)
-                return [(aligned, boosted, peak.velocity)]
+                // Only trust YIN when it moves pitch down (fixes C5→C4), never up.
+                if aligned < peak.pitch {
+                    return [(aligned, max(peak.confidence, yin.confidence * 0.95), peak.velocity)]
+                }
+                return [peak]
             }
-            // Strong YIN disagreement on pitch class — prefer YIN when much clearer.
-            if yin.confidence > peak.confidence + 0.15 {
+            // Strong YIN disagreement: only replace when YIN is lower (octave-down correction).
+            if yin.confidence > peak.confidence + 0.2, yinPitch < peak.pitch, samePitchClass(yinPitch, peak.pitch) {
                 return [(yinPitch, yin.confidence, peak.velocity)]
             }
             return detections
         }
 
-        // Polyphonic: only correct peaks that are exact octave collisions with YIN's pitch class.
         return detections.map { peak in
             guard Self.samePitchClass(peak.pitch, yinPitch) else { return peak }
             let aligned = Self.nearestOctave(of: peak.pitch, to: yinPitch)
-            if aligned != peak.pitch {
+            if aligned < peak.pitch {
                 return (aligned, max(peak.confidence, yin.confidence * 0.9), peak.velocity)
             }
             return peak

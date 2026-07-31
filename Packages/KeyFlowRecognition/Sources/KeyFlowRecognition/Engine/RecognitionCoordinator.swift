@@ -162,6 +162,7 @@ public final class RecognitionCoordinator: ObservableObject {
             noiseCalibrationMessage = "Switch to microphone mode first."
             return false
         }
+        let wasListening = isListening
         if !isListening {
             let started = await startListening()
             guard started else {
@@ -169,12 +170,22 @@ public final class RecognitionCoordinator: ObservableObject {
                 return false
             }
         }
-        noiseCalibrationMessage = "Stay quiet…"
-        let floor = await audioEngine.calibrateNoiseFloor(duration: duration)
-        noiseCalibrationMessage = floor < 0.002
-            ? "Room noise saved — ready to listen."
-            : "Room is noisy — move closer or reduce background sound."
-        return true
+        noiseCalibrationMessage = "Stay quiet for 2 seconds…"
+        let outcome = await audioEngine.calibrateNoiseFloor(duration: duration)
+        switch outcome {
+        case .saved:
+            noiseCalibrationMessage = "Room noise saved — ready to listen."
+            if !wasListening {
+                // Leave mic on so the learner can immediately verify; Profile toggle still controls it.
+            }
+            return true
+        case .rejectedTooNoisy:
+            noiseCalibrationMessage = "Too much sound during measurement — try again in a quieter moment."
+            return false
+        case .unavailable:
+            noiseCalibrationMessage = "Couldn’t measure room noise. Check the microphone."
+            return false
+        }
     }
 
     public func clearNoiseCalibration() {

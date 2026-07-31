@@ -103,6 +103,15 @@ struct PracticeSessionView: View {
                     .font(KeyFlowTypography.title)
                     .lineLimit(1)
                 ListeningStatusCard(recognition: appState.recognition)
+                if appState.recognition.inputMode == .microphone {
+                    Button {
+                        Task { _ = await appState.recognition.calibrateNoiseFloor() }
+                    } label: {
+                        Text(appState.recognition.isCalibratingNoise ? "Stay quiet…" : "Notes sound wrong? Measure room noise")
+                            .font(KeyFlowTypography.caption)
+                    }
+                    .disabled(appState.recognition.isCalibratingNoise)
+                }
             }
             .frame(maxWidth: .infinity)
 

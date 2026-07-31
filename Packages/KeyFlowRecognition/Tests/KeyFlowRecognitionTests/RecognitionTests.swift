@@ -144,6 +144,16 @@ final class OctaveRefereeTests: XCTestCase {
         XCTAssertEqual(corrected[0].pitch, 60)
     }
 
+    func testYINWrongOctaveDoesNotUndoHarmonicFold() {
+        // Harmonic analyzer already chose C4; YIN wrongly locked to H2 (C5).
+        let yin = YINResult(frequency: 523.25, confidence: 0.9)
+        let corrected = PolyphonicRecognizer.applyYINOctaveReferee(
+            detections: [(60, 0.88, 0.7)],
+            yin: yin
+        )
+        XCTAssertEqual(corrected[0].pitch, 60, "YIN must not raise octave back to C5")
+    }
+
     func testEndToEndWeakFundamentalMiddleC() {
         let recognizer = PolyphonicRecognizer(sampleRate: 44100, bufferSize: 512)
         let tone = BenchmarkFixtures.weakFundamentalTone(
@@ -236,7 +246,7 @@ final class RecognitionBenchmarkTests: XCTestCase {
         let detectedPitches = BenchmarkFixtures.attackPitches(from: events)
         let recall = BenchmarkFixtures.recall(detected: detectedPitches, expected: melody)
 
-        XCTAssertGreaterThanOrEqual(recall, 0.6, "Monophonic recall \(recall) below threshold")
+        XCTAssertGreaterThanOrEqual(recall, 0.6, "Monophonic recall \(recall) below threshold; detected=\(detectedPitches.sorted()) expected=\(melody)")
     }
 
     func testCMajorChordAccuracy() {

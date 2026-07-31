@@ -61,7 +61,15 @@ public struct NoiseGate: Sendable {
         }
 
         if !isOpen {
-            noiseFloor = noiseFloor * (1 - adaptationRate) + rms * adaptationRate
+            let adapted = noiseFloor * (1 - adaptationRate) + rms * adaptationRate
+            if let seededFloor {
+                // Stay near the quiet-room measurement; don't silently collapse or explode.
+                let lo = seededFloor * 0.85
+                let hi = seededFloor * 2.5
+                noiseFloor = min(hi, max(lo, adapted))
+            } else {
+                noiseFloor = adapted
+            }
         }
 
         let snr = openThreshold > 1e-8 ? rms / openThreshold : 0

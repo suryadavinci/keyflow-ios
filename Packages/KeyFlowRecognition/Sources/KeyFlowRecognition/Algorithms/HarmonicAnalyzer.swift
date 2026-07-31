@@ -299,7 +299,9 @@ public struct HarmonicAnalyzer: Sendable {
         let higherFundMag = interpolatedMagnitude(magnitudes: cleaned, bin: higherFund / binFreq)
 
         let h2Strong = max(h2, higherFundMag) > noiseFloor * 3.0
+        // Require real odd-harmonic energy, not FFT leakage above a tiny floor.
         let lowerOddEvidence = h3Lower > noiseFloor * 2.0
+            && h3Lower > max(h2, higherFundMag) * 0.12
         let higherOddWeak = h3Higher < h3Lower * 0.85
         let weakOrMissingLowerFund = lowerFundMag < max(h2, higherFundMag) * 0.9
         let h3Pitch = NoteEvent.pitch(from: lowerFund * 3)

@@ -32,6 +32,7 @@ public final class AudioRecognitionEngine: ObservableObject {
     private var calibrationSamples: [Float] = []
     private var calibrationContinuation: CheckedContinuation<Float, Never>?
     private var calibrationDeadline: Date?
+    private var suppressNoteEvents = false
     private static let noiseFloorKey = "keyflow.noiseFloor"
 
     public init() {
@@ -45,7 +46,8 @@ public final class AudioRecognitionEngine: ObservableObject {
         }
         recognizer.onNoteEvent = { [weak self] event in
             Task { @MainActor in
-                self?.onNoteEvent?(event)
+                guard let self, !self.suppressNoteEvents else { return }
+                self.onNoteEvent?(event)
             }
         }
     }
@@ -141,17 +143,24 @@ public final class AudioRecognitionEngine: ObservableObject {
         pendingWork = false
     }
 
+    public enum CalibrationOutcome: Sendable {
+        case saved(floor: Float)
+        case rejectedTooNoisy(measured: Float)
+        case unavailable
+    }
+
     /// Sample ambient RMS for a few quiet seconds and seed the noise gate.
+    /// Rejects contaminated measurements (talking/notes during the window).
     @discardableResult
-    public func calibrateNoiseFloor(duration: TimeInterval = 2.0) async -> Float {
-        guard state == .running else {
-            return recognizer.currentNoiseFloor
-        }
+    public func calibrateNoiseFloor(duration: TimeInterval = 2.0) async -> CalibrationOutcome {
+        guard state == .running else { return .unavailable }
         guard !isCalibrating else {
-            return lastCalibratedNoiseFloor ?? recognizer.currentNoiseFloor
+            if let floor = lastCalibratedNoiseFloor { return .saved(floor: floor) }
+            return .unavailable
         }
 
         isCalibrating = true
+        suppressNoteEvents = true
         calibrationSamples = []
         calibrationDeadline = Date().addingTimeInterval(duration)
 
@@ -159,14 +168,27 @@ public final class AudioRecognitionEngine: ObservableObject {
             calibrationContinuation = continuation
         }
 
-        let seeded = max(measured * 1.15, 0.00015)
+        isCalibrating = false
+        suppressNoteEvents = false
+        calibrationDeadline = nil
+        let samples = calibrationSamples
+        calibrationSamples = []
+
+        guard !samples.isEmpty else { return .unavailable }
+
+        let sorted = samples.sorted()
+        let median = sorted[sorted.count / 2]
+        let p90 = sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.9))]
+        // Contaminated if loud spikes during "stay quiet".
+        if p90 > max(median * 4, median + 0.002) || median > 0.004 {
+            return .rejectedTooNoisy(measured: p90)
+        }
+
+        let seeded = max(median * 1.2, 0.00015)
         recognizer.seedNoiseFloor(seeded)
         lastCalibratedNoiseFloor = seeded
         UserDefaults.standard.set(seeded, forKey: Self.noiseFloorKey)
-        isCalibrating = false
-        calibrationDeadline = nil
-        calibrationSamples = []
-        return seeded
+        return .saved(floor: seeded)
     }
 
     public func clearNoiseCalibration() {
@@ -185,9 +207,7 @@ public final class AudioRecognitionEngine: ObservableObject {
             floor = recognizer.currentNoiseFloor
         } else {
             let sorted = calibrationSamples.sorted()
-            // Use a high percentile so brief bumps don't under-estimate the room.
-            let index = min(sorted.count - 1, Int(Double(sorted.count) * 0.8))
-            floor = sorted[index]
+            floor = sorted[sorted.count / 2]
         }
         finishCalibrationIfNeeded(with: floor)
     }

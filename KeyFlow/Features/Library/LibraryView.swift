@@ -234,7 +234,12 @@ struct ProfileView: View {
                             }
                         } label: {
                             HStack {
-                                Text(appState.recognition.isCalibratingNoise ? "Stay quiet…" : "Measure room noise")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(appState.recognition.isCalibratingNoise ? "Stay quiet…" : "Measure room noise")
+                                    Text("Don’t play — 2 quiet seconds")
+                                        .font(KeyFlowTypography.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                                 Spacer()
                                 if appState.recognition.isCalibratingNoise {
                                     ProgressView()

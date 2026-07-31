@@ -115,7 +115,7 @@ public struct ListeningStatusCard: View {
         if recognition.inputMode == .microphone, recognition.isListening {
             return recognition.hasNoiseCalibration
                 ? "Microphone ready"
-                : "Tip: Profile → Measure room noise if notes feel wrong"
+                : "Hearing odd notes? Measure room noise in Profile"
         }
         return recognition.inputMode.displayName
     }
