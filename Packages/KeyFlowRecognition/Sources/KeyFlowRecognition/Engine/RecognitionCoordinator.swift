@@ -54,6 +54,7 @@ public final class RecognitionCoordinator: ObservableObject {
     @Published public private(set) var isListening = false
     @Published public private(set) var lastError: ListeningError?
     @Published public private(set) var lastDetectedPitch: Int?
+    @Published public private(set) var noiseCalibrationMessage: String?
 
     public var onNoteEvent: ((NoteEvent) -> Void)?
 
@@ -146,13 +147,48 @@ public final class RecognitionCoordinator: ObservableObject {
         }
     }
 
+    public var isCalibratingNoise: Bool {
+        audioEngine.isCalibrating
+    }
+
+    public var hasNoiseCalibration: Bool {
+        audioEngine.lastCalibratedNoiseFloor != nil
+    }
+
+    /// Quiet-room measurement for the mic gate. No notes required.
+    @discardableResult
+    public func calibrateNoiseFloor(duration: TimeInterval = 2.0) async -> Bool {
+        guard inputMode == .microphone else {
+            noiseCalibrationMessage = "Switch to microphone mode first."
+            return false
+        }
+        if !isListening {
+            let started = await startListening()
+            guard started else {
+                noiseCalibrationMessage = lastError?.localizedDescription ?? "Microphone unavailable."
+                return false
+            }
+        }
+        noiseCalibrationMessage = "Stay quiet…"
+        let floor = await audioEngine.calibrateNoiseFloor(duration: duration)
+        noiseCalibrationMessage = floor < 0.002
+            ? "Room noise saved — ready to listen."
+            : "Room is noisy — move closer or reduce background sound."
+        return true
+    }
+
+    public func clearNoiseCalibration() {
+        audioEngine.clearNoiseCalibration()
+        noiseCalibrationMessage = "Using automatic noise tracking."
+    }
+
     private func stopEngines() {
         audioEngine.stop()
         midiManager.stop()
     }
 
     private func dispatch(_ event: NoteEvent) {
-        guard shouldAccept(event), event.confidence >= 0.4 || event.source == .midi else { return }
+        guard shouldAccept(event), event.confidence >= 0.42 || event.source == .midi else { return }
         if event.phase == .attack {
             lastDetectedPitch = event.pitch
         }

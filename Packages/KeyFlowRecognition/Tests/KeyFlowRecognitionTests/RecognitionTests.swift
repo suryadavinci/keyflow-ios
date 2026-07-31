@@ -25,7 +25,6 @@ final class YINPitchDetectorTests: XCTestCase {
     func testRejectsSilence() {
         let samples = [Float](repeating: 0, count: 2048)
         let result = detector.detect(in: samples)
-        // May return low confidence or nil
         if let result {
             XCTAssertLessThan(result.confidence, 0.5)
         }
@@ -67,6 +66,52 @@ final class HarmonicAnalyzerTests: XCTestCase {
                       "Expected C major chord notes, got \(pitches)")
     }
 
+    func testWeakFundamentalMiddleCIsNotC5() {
+        let analyzer = HarmonicAnalyzer(sampleRate: 44100, fftSize: 4096)
+        let samples = BenchmarkFixtures.weakFundamentalTone(frequency: 261.63, sampleCount: 4096)
+        let peaks = analyzer.analyze(samples: samples, maxNotes: 4)
+        XCTAssertFalse(peaks.isEmpty, "Expected peaks for weak-fundamental C4")
+        XCTAssertEqual(peaks[0].pitch, 60, "Top peak should be C4 (60), got \(peaks[0].pitch) \(NoteEvent.noteName(for: peaks[0].pitch))")
+        XCTAssertFalse(peaks.contains { $0.pitch == 72 }, "Must not report C5 as a competing peak")
+    }
+
+    func testWeakFundamentalNearbyNotes() {
+        let analyzer = HarmonicAnalyzer(sampleRate: 44100, fftSize: 4096)
+        let cases: [(Double, Int)] = [
+            (220.0, 57),
+            (246.94, 59),
+            (261.63, 60),
+            (293.66, 62),
+            (329.63, 64),
+        ]
+        for (freq, expected) in cases {
+            let samples = BenchmarkFixtures.weakFundamentalTone(frequency: freq, sampleCount: 4096)
+            let peaks = analyzer.analyze(samples: samples, maxNotes: 3)
+            XCTAssertFalse(peaks.isEmpty, "No peaks for \(expected)")
+            XCTAssertEqual(
+                peaks[0].pitch,
+                expected,
+                "Expected MIDI \(expected), got \(peaks[0].pitch) for \(freq) Hz"
+            )
+        }
+    }
+
+    func testRejectsNoiseOnlyBuffer() {
+        let analyzer = HarmonicAnalyzer(sampleRate: 44100, fftSize: 4096)
+        let noise = (0..<4096).map { _ in Float.random(in: -0.02...0.02) }
+        let peaks = analyzer.analyze(samples: noise, maxNotes: 4)
+        XCTAssertTrue(peaks.isEmpty, "Noise-only audio should not invent notes, got \(peaks.map(\.pitch))")
+    }
+
+    func testWeakFundamentalSurvivesModerateNoise() {
+        let analyzer = HarmonicAnalyzer(sampleRate: 44100, fftSize: 4096)
+        var samples = BenchmarkFixtures.weakFundamentalTone(frequency: 261.63, sampleCount: 4096, amplitude: 0.6)
+        samples = BenchmarkFixtures.addWhiteNoise(to: samples, amplitude: 0.03)
+        let peaks = analyzer.analyze(samples: samples, maxNotes: 3)
+        XCTAssertFalse(peaks.isEmpty)
+        XCTAssertEqual(peaks[0].pitch, 60, "Noisy weak C4 should still top-rank as 60, got \(peaks[0].pitch)")
+    }
+
     private func generatePianoLikeTone(frequency: Double, sampleRate: Double = 44100) -> [Float] {
         let count = 4096
         return (0..<count).map { i in
@@ -76,6 +121,67 @@ final class HarmonicAnalyzerTests: XCTestCase {
             let h3 = 0.25 * sin(2 * .pi * frequency * 3 * t)
             return Float(fundamental + h2 + h3) * 0.5
         }
+    }
+}
+
+final class OctaveRefereeTests: XCTestCase {
+    func testYINCorrectsOctaveUpHarmonicPeak() {
+        let yin = YINResult(frequency: 261.63, confidence: 0.85)
+        let corrected = PolyphonicRecognizer.applyYINOctaveReferee(
+            detections: [(72, 0.9, 0.7)],
+            yin: yin
+        )
+        XCTAssertEqual(corrected.count, 1)
+        XCTAssertEqual(corrected[0].pitch, 60)
+    }
+
+    func testYINLeavesMatchingPitchAlone() {
+        let yin = YINResult(frequency: 261.63, confidence: 0.8)
+        let corrected = PolyphonicRecognizer.applyYINOctaveReferee(
+            detections: [(60, 0.85, 0.7)],
+            yin: yin
+        )
+        XCTAssertEqual(corrected[0].pitch, 60)
+    }
+
+    func testEndToEndWeakFundamentalMiddleC() {
+        let recognizer = PolyphonicRecognizer(sampleRate: 44100, bufferSize: 512)
+        let tone = BenchmarkFixtures.weakFundamentalTone(
+            frequency: 261.63,
+            sampleCount: Int(44100 * 0.55),
+            amplitude: 0.55
+        )
+        let silence = BenchmarkFixtures.silence(duration: 0.08)
+        let events = recognizer.analyzeRecording(samples: silence + tone + silence)
+        let attacks = events.filter { $0.phase == .attack }.map(\.pitch)
+        XCTAssertFalse(attacks.isEmpty, "Expected an attack for weak-fundamental C4")
+        XCTAssertEqual(attacks.first, 60, "End-to-end should hear C4, got \(attacks)")
+        XCTAssertFalse(attacks.contains(72), "Must not attack on C5")
+    }
+}
+
+final class NoiseGateTests: XCTestCase {
+    func testSeedSurvivesReset() {
+        var gate = NoiseGate()
+        gate.seed(noiseFloor: 0.002)
+        XCTAssertEqual(gate.noiseFloor, 0.002, accuracy: 0.00001)
+        gate.reset()
+        XCTAssertEqual(gate.noiseFloor, 0.002, accuracy: 0.00001)
+    }
+
+    func testClearSeedRestoresDefault() {
+        var gate = NoiseGate()
+        gate.seed(noiseFloor: 0.003)
+        gate.clearSeed()
+        XCTAssertNil(gate.seededFloor)
+        XCTAssertEqual(gate.noiseFloor, 0.00015, accuracy: 0.00001)
+    }
+
+    func testSilenceKeepsGateClosed() {
+        var gate = NoiseGate(noiseFloor: 0.001, openMultiplier: 3.0, minimumThreshold: 0.0003)
+        let silence = [Float](repeating: 0.0001, count: 512)
+        let result = gate.process(samples: silence)
+        XCTAssertFalse(result.isOpen)
     }
 }
 
@@ -121,7 +227,6 @@ final class NoteTrackerTests: XCTestCase {
 }
 
 final class RecognitionBenchmarkTests: XCTestCase {
-    /// Benchmark: monophonic melody recognition accuracy on synthetic signal.
     func testMonophonicMelodyAccuracy() {
         let recognizer = PolyphonicRecognizer(sampleRate: 44100, bufferSize: 512)
         let melody = [60, 62, 64, 65, 67]
@@ -159,6 +264,22 @@ final class RecognitionBenchmarkTests: XCTestCase {
 
         XCTAssertGreaterThan(metrics.recall, 0.45, "Progression recall \(metrics.recall) below threshold")
         XCTAssertGreaterThan(metrics.precision, 0.28, "Progression precision \(metrics.precision) below threshold")
+    }
+
+    func testNoisyMiddleCStillRecognized() {
+        let recognizer = PolyphonicRecognizer(sampleRate: 44100, bufferSize: 512)
+        recognizer.seedNoiseFloor(0.001)
+        let tone = BenchmarkFixtures.weakFundamentalTone(
+            frequency: 261.63,
+            sampleCount: Int(44100 * 0.5),
+            amplitude: 0.7
+        )
+        let noisy = BenchmarkFixtures.addWhiteNoise(to: tone, amplitude: 0.025)
+        let samples = BenchmarkFixtures.silence(duration: 0.1) + noisy + BenchmarkFixtures.silence(duration: 0.1)
+        let events = recognizer.analyzeRecording(samples: samples)
+        let attacks = BenchmarkFixtures.attackPitches(from: events)
+        XCTAssertTrue(attacks.contains(60), "Noisy C4 should be recognized, got \(attacks)")
+        XCTAssertFalse(attacks.contains(72), "Noisy C4 must not become C5, got \(attacks)")
     }
 }
 
