@@ -26,14 +26,19 @@ final class AppState: ObservableObject {
     @Published var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
     @Published var selectedProfileId: UUID?
     @Published var pressedNotes: Set<Int> = []
+    @Published var stableDisplayPitch: Int?
     @Published var showMicPermissionAlert = false
     @Published var userDisabledListening = false
+    @Published var requestFirstLesson = false
 
     let recognition = RecognitionCoordinator()
     let lessonEngine = LessonEngine()
 
     /// Active practice session routes note events here without stopping the mic.
     var practiceNoteHandler: ((NoteEvent) -> Void)?
+
+    private var lastUIUpdateTime: TimeInterval = 0
+    private let minUIConfidence: Float = 0.45
 
     init() {
         recognition.onNoteEvent = { [weak self] event in
@@ -68,10 +73,23 @@ final class AppState: ObservableObject {
     }
 
     private func handleNoteEvent(_ event: NoteEvent) {
+        guard event.confidence >= minUIConfidence || event.source == .midi else { return }
+
         if event.phase == .attack {
             pressedNotes.insert(event.pitch)
+            let now = CFAbsoluteTimeGetCurrent()
+            if now - lastUIUpdateTime > 0.08 {
+                stableDisplayPitch = event.pitch
+                lastUIUpdateTime = now
+            }
         } else if event.phase == .release {
             pressedNotes.remove(event.pitch)
+            if pressedNotes.isEmpty {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                    guard let self, self.pressedNotes.isEmpty else { return }
+                    self.stableDisplayPitch = nil
+                }
+            }
         }
         practiceNoteHandler?(event)
     }

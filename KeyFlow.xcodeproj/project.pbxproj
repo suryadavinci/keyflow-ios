@@ -21,6 +21,8 @@
 		CD7D942A7BAAD804340BB73B /* KeyFlowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0336361413355CCA0228D1B /* KeyFlowApp.swift */; };
 		D48BBE8C88F7E863C327E06F /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337A87EBB4BD08A21F12895F /* HomeView.swift */; };
 		EE48ABCA2931C908D635AC78 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5BEC3AE255EA281BA1C3F0E /* LibraryView.swift */; };
+		F1A2B3C4D5E6F708192A3B4D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E8A1B2C3D4E5F60718293A4B /* Assets.xcassets */; };
+		2B3C4D5E6F708192A3B4C5D7 /* BeginnerPlayground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2B3C4D5E6F708192A3B4C6 /* BeginnerPlayground.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +50,8 @@
 		90F5BD4C5BD10A0C8851F929 /* KeyFlowTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KeyFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5BEC3AE255EA281BA1C3F0E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		D0336361413355CCA0228D1B /* KeyFlowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyFlowApp.swift; sourceTree = "<group>"; };
+		E8A1B2C3D4E5F60718293A4B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1A2B3C4D5E6F708192A3B4C6 /* BeginnerPlayground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeginnerPlayground.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -134,6 +138,7 @@
 		77F9793C1679C89B4142429E /* KeyFlow */ = {
 			isa = PBXGroup;
 			children = (
+				E8A1B2C3D4E5F60718293A4B /* Assets.xcassets */,
 				27AF356C39031AEACCC222BD /* Info.plist */,
 				325E0B88DC6214DB4AC6F6D9 /* App */,
 				568C84487250D0734244842D /* Features */,
@@ -161,6 +166,7 @@
 		96F65691091519902870D797 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				1A2B3C4D5E6F708192A3B4C6 /* BeginnerPlayground.swift */,
 				337A87EBB4BD08A21F12895F /* HomeView.swift */,
 			);
 			path = Home;
@@ -185,6 +191,7 @@
 			buildPhases = (
 				FB9AAFB233AF5575AA7F210A /* Sources */,
 				F982F2F8B2EDBEAB25852999 /* Frameworks */,
+				R1A2B3C4D5E6F708192A3B4E /* Resources */,
 			);
 			buildRules = (
 			);
@@ -270,6 +277,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		R1A2B3C4D5E6F708192A3B4E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1A2B3C4D5E6F708192A3B4D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		375E17121FFE6F0D7621B9D5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -283,6 +301,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2B3C4D5E6F708192A3B4C5D7 /* BeginnerPlayground.swift in Sources */,
 				D48BBE8C88F7E863C327E06F /* HomeView.swift in Sources */,
 				CD7D942A7BAAD804340BB73B /* KeyFlowApp.swift in Sources */,
 				EE48ABCA2931C908D635AC78 /* LibraryView.swift in Sources */,

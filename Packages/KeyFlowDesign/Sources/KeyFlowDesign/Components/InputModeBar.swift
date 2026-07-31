@@ -107,7 +107,7 @@ public struct ListeningStatusCard: View {
             return "No MIDI keyboard found — switch to microphone mode"
         }
         if let pitch = recognition.lastDetectedPitch, recognition.isListening {
-            return "Last note: \(NoteEvent.noteName(for: pitch))"
+            return "Heard: \(NoteEvent.noteName(for: pitch))"
         }
         return recognition.inputMode.displayName
     }

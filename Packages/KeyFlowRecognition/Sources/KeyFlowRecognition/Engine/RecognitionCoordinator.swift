@@ -152,7 +152,7 @@ public final class RecognitionCoordinator: ObservableObject {
     }
 
     private func dispatch(_ event: NoteEvent) {
-        guard shouldAccept(event) else { return }
+        guard shouldAccept(event), event.confidence >= 0.4 || event.source == .midi else { return }
         if event.phase == .attack {
             lastDetectedPitch = event.pitch
         }
