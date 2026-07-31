@@ -118,6 +118,11 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
 
         // Polyphonic chords bypass single-note stabilizer; monophonic uses confirmation frames.
         if detectedPitches.count >= 2 {
+            let ranked = detectedPitches.sorted { $0.1 > $1.1 }
+            let peakConfidence = ranked[0].1
+            detectedPitches = ranked
+                .prefix(4)
+                .filter { $0.1 >= max(peakConfidence * 0.55, 0.35) }
             if stabilizerOnset { isOnset = true }
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
