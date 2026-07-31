@@ -133,15 +133,6 @@ public struct ScrollingSheetMusicView: View {
     }
 }
 
-public enum NoteFeedback: String, Sendable {
-    case pending
-    case correct
-    case early
-    case late
-    case wrong
-    case missed
-}
-
 struct PlayheadCursorLine: View {
     let xOffset: CGFloat
     let height: CGFloat
