@@ -22,26 +22,21 @@ public struct HarmonicAnalyzer: Sendable {
         let magnitudes = fft.magnitudes(from: samples, hannWindow: true)
         let binFreq = sampleRate / Double(fftSize)
 
-        // Absolute noise floor from median magnitude in piano range.
         let pianoBins = magnitudes.enumerated().filter { i, _ in
             let freq = Double(i) * binFreq
             return freq >= 27 && freq <= 4200
         }.map(\.element).sorted()
         let noiseFloor = pianoBins.isEmpty ? 0.0001 : pianoBins[pianoBins.count / 2]
-        let signalThreshold = max(noiseFloor * 4, 0.001)
+        let signalThreshold = max(noiseFloor * 3, 0.0005)
 
         var scores: [(pitch: Int, score: Float, fundamental: Float)] = []
 
-        for pitch in 28...96 { // Focus on typical learning range C2–C7
+        for pitch in 21...108 {
             let fundamental = NoteEvent.frequency(for: pitch)
-            let fundBin = fundamental / binFreq
-            let fundMag = interpolatedMagnitude(magnitudes: magnitudes, bin: fundBin)
-
-            guard fundMag > signalThreshold else { continue }
-
             var harmonicSum: Float = 0
             var weightSum: Float = 0
-            for harmonic in 1...6 {
+
+            for harmonic in 1...8 {
                 let freq = fundamental * Double(harmonic)
                 if freq > sampleRate / 2 { break }
                 let mag = interpolatedMagnitude(magnitudes: magnitudes, bin: freq / binFreq)
@@ -52,12 +47,10 @@ public struct HarmonicAnalyzer: Sendable {
 
             guard weightSum > 0 else { continue }
             let avgHarmonic = harmonicSum / weightSum
-
-            // Reject peaks that are mostly a single partial (not piano-like).
+            let fundMag = interpolatedMagnitude(magnitudes: magnitudes, bin: fundamental / binFreq)
             let harmonicRatio = fundMag / max(avgHarmonic, 1e-8)
-            guard harmonicRatio > 0.15 else { continue }
+            let score = avgHarmonic * max(harmonicRatio, 0.15)
 
-            let score = fundMag * harmonicRatio
             if score > signalThreshold {
                 scores.append((pitch, score, fundMag))
             }
@@ -70,33 +63,34 @@ public struct HarmonicAnalyzer: Sendable {
 
         var peaks: [Peak] = []
         for candidate in scores {
-            // Must be within 40% of strongest peak.
-            guard candidate.score >= maxScore * 0.3 else { continue }
-            let tooClose = peaks.contains { abs($0.pitch - candidate.pitch) < 3 }
+            guard candidate.score >= maxScore * 0.2 else { continue }
+            let tooClose = peaks.contains { abs($0.pitch - candidate.pitch) < 2 }
             if !tooClose {
                 let confidence = min(1, candidate.score / max(maxScore, signalThreshold))
-                let velocity = min(1, candidate.fundamental * 8)
+                let velocity = min(1, max(candidate.fundamental * 8, candidate.score * 4))
                 peaks.append(Peak(pitch: candidate.pitch, confidence: confidence, velocity: velocity))
             }
             if peaks.count >= maxNotes { break }
         }
 
-        return peaks.filter { $0.confidence >= 0.25 }
+        if let maxConfidence = peaks.map(\.confidence).max(), maxConfidence > 0 {
+            peaks = peaks.map {
+                Peak(
+                    pitch: $0.pitch,
+                    confidence: $0.confidence / maxConfidence,
+                    velocity: $0.velocity
+                )
+            }
+        }
+
+        return peaks.filter { $0.confidence > 0.2 }
     }
 
     private func interpolatedMagnitude(magnitudes: [Float], bin: Double) -> Float {
         let b = Int(bin)
-        guard b > 0 && b < magnitudes.count - 1 else {
-            let idx = max(0, min(magnitudes.count - 1, b))
-            return magnitudes[idx]
-        }
-        let s0 = magnitudes[b - 1]
-        let s1 = magnitudes[b]
-        let s2 = magnitudes[b + 1]
-        let denom = s0 - 2 * s1 + s2
-        if abs(denom) < 1e-8 { return s1 }
-        let delta = 0.5 * (s0 - s2) / denom
-        let refined = b + Int(round(delta))
-        return magnitudes[max(0, min(magnitudes.count - 1, refined))]
+        guard b >= 0 && b < magnitudes.count else { return 0 }
+        guard b < magnitudes.count - 1 else { return magnitudes[b] }
+        let frac = Float(bin - Double(b))
+        return magnitudes[b] * (1 - frac) + magnitudes[b + 1] * frac
     }
 }

@@ -37,7 +37,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         self.harmonicAnalyzer = HarmonicAnalyzer(sampleRate: sampleRate, fftSize: analysisWindowSize)
         self.noiseGate = NoiseGate(holdDurationMs: 150, sampleRate: sampleRate, hopSize: bufferSize)
         self.ringBuffer = AnalysisRingBuffer(windowSize: analysisWindowSize, hopSize: bufferSize)
-        self.pitchStabilizer = PitchStabilizer(requiredFrames: 3, minConfidence: 0.45)
+        self.pitchStabilizer = PitchStabilizer(requiredFrames: 2, minConfidence: 0.4)
     }
 
     public func reconfigure(sampleRate: Double) {
@@ -103,7 +103,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         let stabilizerOnset = isOnset || timestamp < stabilizerWindowOpenUntil
 
         var detectedPitches: [(pitch: Int, confidence: Float, velocity: Float)] = []
-        let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 4)
+        let peaks = harmonicAnalyzer.analyze(samples: window, maxNotes: 6)
         for peak in peaks {
             detectedPitches.append((peak.pitch, peak.confidence, peak.velocity))
         }
@@ -116,10 +116,9 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             }
         }
 
-        // Stabilizer: monophonic confirmation; bypass when multiple strong peaks detected.
-        let strongPeaks = detectedPitches.filter { $0.confidence >= 0.35 }
-        if strongPeaks.count >= 2 {
-            detectedPitches = strongPeaks
+        // Polyphonic chords bypass single-note stabilizer; monophonic uses confirmation frames.
+        if detectedPitches.count >= 2 {
+            if stabilizerOnset { isOnset = true }
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
             isOnset: stabilizerOnset,
@@ -144,7 +143,7 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             overallEnergy: windowRMS
         )
 
-        for event in events where event.confidence >= 0.4 {
+        for event in events where event.confidence >= 0.3 {
             onNoteEvent?(event)
         }
     }
