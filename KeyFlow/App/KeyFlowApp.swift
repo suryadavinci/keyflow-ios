@@ -73,7 +73,7 @@ final class AppState: ObservableObject {
     }
 
     private func handleNoteEvent(_ event: NoteEvent) {
-        guard event.confidence >= minUIConfidence || event.source == .midi else { return }
+        guard event.confidence >= minUIConfidence || event.source == .onscreen else { return }
 
         if event.phase == .attack {
             pressedNotes.insert(event.pitch)

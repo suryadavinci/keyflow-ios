@@ -32,17 +32,15 @@ struct OnboardingView: View {
             }
 
             if page == 1 {
-                InputModeBar(recognition: appState.recognition, compact: true)
+                ListeningStatusCard(recognition: appState.recognition)
                     .padding(.horizontal, 24)
 
-                if appState.recognition.inputMode == .microphone {
-                    HStack(spacing: 8) {
-                        Image(systemName: micGranted ? "checkmark.circle.fill" : "mic.circle")
-                            .foregroundStyle(micGranted ? KeyFlowColors.correct : KeyFlowColors.primary)
-                        Text(micGranted ? "You're all set!" : "Tap below to allow microphone access")
-                            .font(KeyFlowTypography.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                HStack(spacing: 8) {
+                    Image(systemName: micGranted ? "checkmark.circle.fill" : "mic.circle")
+                        .foregroundStyle(micGranted ? KeyFlowColors.correct : KeyFlowColors.primary)
+                    Text(micGranted ? "You're all set!" : "Tap below to allow microphone access")
+                        .font(KeyFlowTypography.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 
@@ -66,7 +64,7 @@ struct OnboardingView: View {
 
     private var buttonTitle: String {
         if page == 0 { return "Let's Go" }
-        if appState.recognition.inputMode == .microphone && !micGranted { return "Allow Microphone" }
+        if !micGranted { return "Allow Microphone" }
         return "Start Playing"
     }
 
@@ -76,7 +74,7 @@ struct OnboardingView: View {
             return
         }
 
-        if appState.recognition.inputMode == .microphone && !micGranted {
+        if !micGranted {
             Task {
                 let ok = await appState.recognition.startListening()
                 micGranted = ok

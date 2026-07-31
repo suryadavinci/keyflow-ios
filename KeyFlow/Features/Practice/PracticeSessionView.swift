@@ -49,7 +49,7 @@ struct PracticeSessionView: View {
                         velocity: isDown ? 0.85 : 0,
                         timestamp: CFAbsoluteTimeGetCurrent(),
                         phase: isDown ? .attack : .release,
-                        source: appState.recognition.activeSource ?? .microphone,
+                        source: .onscreen,
                         confidence: 1.0
                     )
                     appState.handleScreenPianoNote(event)

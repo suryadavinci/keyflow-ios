@@ -1,14 +1,14 @@
 import Foundation
 
-/// Unified note representation from microphone or MIDI input.
+/// Unified note representation from microphone recognition or on-screen piano.
 public struct NoteEvent: Identifiable, Hashable, Sendable, Codable {
     public let id: UUID
-    public let pitch: Int          // MIDI note number 0-127
+    public let pitch: Int          // MIDI-compatible note number 0-127
     public let velocity: Float     // 0.0–1.0 normalized
     public let timestamp: TimeInterval
     public let phase: NotePhase
     public let source: InputSource
-    public let confidence: Float     // 0.0–1.0; always 1.0 for MIDI
+    public let confidence: Float     // 0.0–1.0; 1.0 for on-screen piano
     public let hand: Hand?
 
     public init(
@@ -59,7 +59,7 @@ public enum NotePhase: String, Sendable, Codable {
 
 public enum InputSource: String, Sendable, Codable {
     case microphone
-    case midi
+    case onscreen
 }
 
 public enum Hand: String, Sendable, Codable, CaseIterable {

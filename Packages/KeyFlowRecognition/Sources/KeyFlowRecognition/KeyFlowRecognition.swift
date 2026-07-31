@@ -1,4 +1,4 @@
-// KeyFlowRecognition — Real-time piano note recognition from microphone and MIDI.
+// KeyFlowRecognition — Real-time piano note recognition from microphone audio.
 
 @_exported import Foundation
 

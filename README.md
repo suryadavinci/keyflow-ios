@@ -4,7 +4,7 @@ A native iOS piano learning app built to exceed Simply Piano in recognition accu
 
 ## Highlights
 
-- **Real-time piano recognition** via microphone (YIN + harmonic analysis) or USB/BLE MIDI
+- **Real-time piano recognition** via microphone (YIN + harmonic analysis)
 - **Scrolling sheet music** with live playhead and per-note feedback
 - **Practice modes**: auto-pause, wait-for-note, tempo adjustment (50%–125%), hand isolation
 - **Adaptive practice** recommendations based on session history
@@ -17,7 +17,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full system design.
 
 ```
 KeyFlow (iOS App)
-├── KeyFlowRecognition   — Audio + MIDI → NoteEvent stream
+├── KeyFlowRecognition   — Microphone audio → NoteEvent stream
 ├── KeyFlowLessons         — Lesson engine, scoring, adaptive practice
 ├── KeyFlowMusic           — Sheet music, MusicXML, scrolling renderer
 ├── KeyFlowStorage         — SwiftData persistence
@@ -28,7 +28,7 @@ KeyFlow (iOS App)
 
 - iOS 17.0+
 - Xcode 15+
-- iPhone or iPad with microphone (or USB MIDI keyboard)
+- iPhone or iPad with microphone
 
 ## Getting Started
 
@@ -65,8 +65,6 @@ The core recognition pipeline:
 3. **YIN pitch detection** for monophonic fundamentals
 4. **Harmonic analyzer** for polyphonic chord recognition
 5. **Note tracker** with attack/sustain/release state machine
-
-MIDI input uses Core MIDI with sustain pedal (CC64) support.
 
 ## License
 

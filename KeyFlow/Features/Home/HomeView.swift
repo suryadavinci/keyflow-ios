@@ -16,7 +16,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
                     BeginnerPlayground()
-                    InputModeBar(recognition: appState.recognition, compact: true)
+                    ListeningStatusCard(recognition: appState.recognition)
                     continueLearning
                     recommendedLessons
                 }

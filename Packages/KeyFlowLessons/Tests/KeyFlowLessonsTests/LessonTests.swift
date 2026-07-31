@@ -26,7 +26,7 @@ final class LessonEngineTests: XCTestCase {
             velocity: 0.8,
             timestamp: CFAbsoluteTimeGetCurrent(),
             phase: .attack,
-            source: .midi,
+            source: .microphone,
             confidence: 1.0
         )
         await engine.processNote(event)
@@ -113,7 +113,7 @@ final class NoteMatcherTests: XCTestCase {
             velocity: 0.9,
             timestamp: epoch + 2.02,
             phase: .attack,
-            source: .midi,
+            source: .microphone,
             confidence: 1.0
         )
 
