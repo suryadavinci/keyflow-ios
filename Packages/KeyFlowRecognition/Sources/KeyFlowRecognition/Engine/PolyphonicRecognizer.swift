@@ -137,6 +137,9 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             detectedPitches.append((peak.pitch, min(1, adjustedConfidence), peak.velocity))
         }
 
+        // Drop unreliable deep-bass ghosts (coarse FFT bins + chord partials).
+        detectedPitches = detectedPitches.filter { $0.pitch >= 48 }
+
         // YIN always runs for monophonic octave arbitration (and as empty-peak fallback).
         let yinResult: YINResult? = {
             guard let yin = yinDetector.detect(in: window), yin.confidence >= 0.45 else { return nil }
@@ -146,13 +149,20 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
         if detectedPitches.isEmpty {
             if stabilizerOnset, let yin = yinResult {
                 let pitch = NoteEvent.pitch(from: yin.frequency)
-                detectedPitches.append((pitch, yin.confidence, min(1, windowRMS * 10)))
+                if pitch >= 48 {
+                    detectedPitches.append((pitch, yin.confidence, min(1, windowRMS * 10)))
+                }
             }
-        } else {
+        } else if detectedPitches.count == 1 {
             detectedPitches = Self.applyYINOctaveReferee(
                 detections: detectedPitches,
                 yin: yinResult
             )
+        } else if let yin = yinResult, let best = detectedPitches.max(by: { $0.confidence < $1.confidence }) {
+            // Polyphonic: only octave-correct the dominant peak; leave other chord tones alone.
+            let head = Self.applyYINOctaveReferee(detections: [best], yin: yin)
+            let rest = detectedPitches.filter { $0.pitch != best.pitch }
+            detectedPitches = head + rest
         }
 
         // Polyphonic chords bypass single-note stabilizer; monophonic uses confirmation frames.
@@ -161,8 +171,9 @@ public final class PolyphonicRecognizer: @unchecked Sendable {
             let peakConfidence = ranked[0].1
             detectedPitches = ranked
                 .prefix(3)
-                .filter { $0.1 >= max(peakConfidence * 0.65, 0.45) }
-            if stabilizerOnset { isOnset = true }
+                .filter { $0.1 >= max(peakConfidence * 0.55, 0.4) }
+            // Do not force onset for every latch frame — that turns frame-to-frame
+            // partial flicker into extra note attacks and destroys chord precision.
         } else if let confirmed = pitchStabilizer.process(
             pitches: detectedPitches,
             isOnset: stabilizerOnset,

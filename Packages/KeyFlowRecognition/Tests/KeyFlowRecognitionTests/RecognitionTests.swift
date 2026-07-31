@@ -248,8 +248,8 @@ final class RecognitionBenchmarkTests: XCTestCase {
         let detected = BenchmarkFixtures.attackPitches(from: events)
         let metrics = BenchmarkFixtures.ChordAccuracy(expected: expected, detected: detected)
 
-        XCTAssertGreaterThan(metrics.recall, 0.55, "Chord recall \(metrics.recall) below threshold")
-        XCTAssertGreaterThan(metrics.f1, 0.45, "Chord F1 \(metrics.f1) below threshold")
+        XCTAssertGreaterThan(metrics.recall, 0.55, "Chord recall \(metrics.recall) below threshold; detected=\(detected.sorted()) expected=\(expected.sorted())")
+        XCTAssertGreaterThan(metrics.f1, 0.45, "Chord F1 \(metrics.f1) below threshold; precision=\(metrics.precision) recall=\(metrics.recall) detected=\(detected.sorted())")
     }
 
     func testChordProgressionAccuracy() {
